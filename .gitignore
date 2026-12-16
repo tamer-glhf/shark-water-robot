@@ -1,0 +1,22 @@
+# OS and editors
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+
+# Arduino / PlatformIO builds
+build/
+.pio/
+*.elf
+*.hex
+*.bin
+
+# Credentials: never commit Wi-Fi passwords or API keys
+secrets.h
+arduino_secrets.h
+.env
+
+# CAD temporary files
+*.bak
+*.gcode

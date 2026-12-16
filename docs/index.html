@@ -1,0 +1,996 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SHARK Water Robot</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: a student engineering project presented to a jury, confident and plain
+   IDEA a marine survey chart of a polluted bay, read like mission control
+   PICTURE the live swarm map: sectors, litter, robots sweeping like robot vacuums, murk clearing behind them
+   COLOUR lake blue field, the robot's own pontoon yellow, coral for litter and faults, white ground
+   TYPE Archivo expanded 800 + Archivo
+   LAYOUT title across the top, map full width beneath with the live panel at right; phone: title, map, controls, panel */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#06131d);--ink:light-dark(#0a2232,#e4eef5);--mute:light-dark(#4b6273,#a3b8c7);--line:light-dark(#d5e1e9,#1d3549);--soft:light-dark(#edf5fa,#0b1f2e);--hero:light-dark(#0a5d93,#062b45);--foot:light-dark(#073f66,#03101a);--lake:light-dark(#0a5d93,#5ab6ec);--sun:#ffd60a;--coral:#ff5440;--navy:#1f2d6e;--dot:light-dark(#c3d3df,#21405a)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:800;font-stretch:112%;letter-spacing:-.02em;line-height:1.05;text-wrap:balance;margin:0}
+h1{font-size:clamp(34px,5vw,56px)}
+h2{font-size:clamp(28px,3.6vw,44px)}
+h3{font-size:19px;line-height:1.2;letter-spacing:-.01em}
+p{margin:0}
+a{color:inherit}
+img{max-width:100%;display:block}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.band{padding-block:clamp(44px,6vw,92px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin-inline:auto}
+.soft{background:var(--soft)}
+.blue{background:var(--hero);color:#fff}
+.mute{color:var(--mute)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,64px);align-items:end}
+.intro{font-size:17px;max-width:62ch}
+.fig{position:relative;min-height:340px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.small{font-size:13px}
+/* nav */
+.nav{position:sticky;top:0;z-index:20;background:var(--hero);color:#fff;border-bottom:1px solid rgba(255,255,255,.14);padding:8px max(5vw,16px)}
+.nav .wrap{display:flex;align-items:center;gap:16px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-stretch:125%;font-size:20px;text-decoration:none;flex:none}
+.links{display:flex;gap:2px;overflow-x:auto;margin-left:auto;scrollbar-width:none}
+.links a{flex:none;text-decoration:none;padding:11px 12px;border-radius:8px;font-size:15px;color:#d8e9f5}
+.links a:hover{background:rgba(255,255,255,.12);color:#fff}
+.links a.go{background:var(--sun);color:#0a2232;font-weight:700}
+/* hero + simulator */
+.hero{padding-top:clamp(22px,3vw,40px);padding-bottom:0}
+.htop{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(18px,4vw,56px);align-items:end;margin-bottom:22px}
+.lede{font-size:17px;color:#e3eff8;max-width:58ch}
+.by{margin-top:14px;font-size:14px;color:#bcd5e7}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border-radius:10px;font-weight:600;font-size:15px;text-decoration:none;border:1px solid rgba(255,255,255,.38);background:transparent;color:#fff;cursor:pointer}
+.btn:hover{background:rgba(255,255,255,.12)}
+.btn.y{background:var(--sun);border-color:var(--sun);color:#0a2232}
+.btn.y:hover{background:#ffe14d}
+.btn.k{border-color:#0a2232;color:#0a2232}
+.btn.k:hover{background:rgba(10,34,50,.08)}
+.sim{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px}
+.stage{position:relative;aspect-ratio:1000/560;border-radius:14px;overflow:hidden;background:#0b5f98;box-shadow:0 0 0 1px rgba(255,255,255,.18)}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.ctrl .btn{padding:0 14px}
+.seg{display:inline-flex;border:1px solid rgba(255,255,255,.38);border-radius:10px;overflow:hidden}
+.seg button{min-height:42px;min-width:44px;border:0;background:transparent;color:#fff;cursor:pointer;font-weight:600;padding:0 10px}
+.seg button[aria-pressed=true]{background:#fff;color:#0a4a75}
+.seg output{display:inline-flex;align-items:center;padding:0 6px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.btn[aria-pressed=true]{background:#fff;color:#0a4a75;border-color:#fff}
+.panel{height:0;min-height:100%;overflow:auto;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:16px}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 10px}
+.stat b{display:block;font-size:26px;font-stretch:112%;font-variant-numeric:tabular-nums;line-height:1.1}
+.stat span{font-size:13px;color:#bcd5e7}
+.ptitle{font-size:13px;font-weight:700;color:#e3eff8;margin:0 0 8px;display:flex;justify-content:space-between;gap:8px}
+.ptitle span{font-weight:400;color:#bcd5e7;font-variant-numeric:tabular-nums}
+.rlist{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.rlist li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 8px;align-items:center;font-size:13px}
+.rlist .bar{grid-column:1/-1;height:5px;background:rgba(255,255,255,.16);border-radius:3px;overflow:hidden}
+.rlist .bar i{display:block;height:100%;background:var(--sun);transition:width .3s}
+.tag{font-weight:800;background:var(--sun);color:#0a2232;border-radius:5px;padding:0 6px}
+.rlist li.f .tag,.rlist li.f .bar i{background:var(--coral);color:#fff}
+.nf{font-variant-numeric:tabular-nums;color:#bcd5e7;white-space:nowrap}
+.read{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+.read th,.read td{text-align:right;padding:4px 3px;border-bottom:1px solid rgba(255,255,255,.12);white-space:nowrap}
+.read th:first-child,.read td:first-child{text-align:left}
+.read th{font-weight:600;color:#bcd5e7}
+.log{list-style:none;margin:0;padding:0;font-size:13px;color:#d8e9f5;display:grid;gap:5px}
+.log b{font-variant-numeric:tabular-nums;color:#bcd5e7;font-weight:500;margin-right:6px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:#cfe2ef;padding:14px 0 clamp(30px,4vw,56px)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+/* problem */
+.src{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:36px}
+.card{background:var(--soft);border-radius:14px;padding:22px}
+.card svg{width:56px;height:56px;display:block;margin-bottom:14px}
+.card p{margin-top:6px;color:var(--mute)}
+.strip{margin-top:36px;border-radius:14px;overflow:hidden}
+.strip svg{display:block;width:100%;height:130px}
+.capr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:10px;font-size:14px;color:var(--mute)}
+.two.top{align-items:start;margin-top:32px}
+.two.top p{margin-top:8px}
+/* swarm */
+.cmp{width:100%;border-collapse:collapse;font-size:15px}
+.cmp th,.cmp td{text-align:left;padding:12px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.cmp thead th{font-size:14px;color:var(--mute);font-weight:600}
+.cmp tbody th{font-weight:700;width:24%}
+.cmp td.us{font-weight:600}
+.cmp thead th.us{color:var(--lake)}
+.adv{list-style:none;margin:0;padding:0;display:grid;gap:18px}
+.adv li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:14px}
+.adv svg{width:44px;height:44px}
+.adv p{color:var(--mute);margin-top:3px}
+.swarm{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(24px,4vw,64px);margin-top:36px;align-items:start}
+/* robot */
+/* robot 3D viewer */
+.cad{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:clamp(20px,3vw,44px);margin-top:36px;align-items:start}
+.vbox{position:relative;aspect-ratio:4/3;border-radius:14px;overflow:hidden;background:radial-gradient(120% 95% at 50% 30%,light-dark(#ffffff,#15344c),light-dark(#d6e7f1,#071621));box-shadow:inset 0 0 0 1px var(--line)}
+.vbox canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:none}
+.tip{position:absolute;left:0;top:0;pointer-events:none;background:#0a2232;color:#fff;font-size:13px;font-weight:600;padding:4px 8px;border-radius:6px;white-space:nowrap}
+.nogl{position:absolute;inset:auto 16px 16px;background:var(--bg);border-radius:10px;padding:12px;font-size:15px}
+.vbar{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.vbar button{min-height:44px;min-width:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-weight:600;font-size:15px;cursor:pointer}
+.vbar button:hover{border-color:var(--lake)}
+.vbar button[aria-pressed=true]{background:var(--lake);border-color:var(--lake);color:light-dark(#fff,#06131d)}
+.seg2{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.vbar .seg2 button{border:0;border-radius:0;padding:0 12px}
+.vbar .seg2 button+button{border-left:1px solid var(--line)}
+.info{background:var(--soft);border-radius:14px;padding:18px 18px 20px;min-height:168px}
+.ihead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.mini{min-height:36px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-weight:600;font-size:14px;cursor:pointer}
+.chip{display:inline-block;margin:10px 0 8px;font-size:13px;font-weight:600;padding:3px 10px;border-radius:999px;background:#ffd60a;color:#0a2232}
+.chip.sch{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--mute)}
+.plist .ph{font-size:13px;font-weight:600;color:var(--mute);margin:18px 0 4px}
+.plist ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 8px}
+.plist button{display:flex;align-items:center;gap:10px;width:100%;min-height:42px;text-align:left;border:0;border-radius:8px;background:transparent;padding:6px 10px;cursor:pointer;color:var(--ink);font-size:15px}
+.plist button:hover{background:var(--soft)}
+.plist button[aria-current=true]{background:var(--soft);box-shadow:inset 3px 0 0 var(--coral);font-weight:700}
+.plist i{width:14px;height:14px;border-radius:4px;flex:none;box-shadow:inset 0 0 0 1px rgba(0,0,0,.25)}
+.plist small{margin-left:auto;font-size:13px;color:var(--mute);font-weight:400}
+@media(max-width:900px){.cad{grid-template-columns:minmax(0,1fr)}}
+/* real photos + lightbox + sponsor */
+.real{margin-top:56px}
+.gal{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:20px}
+.gal figure{margin:0}
+.gal button{display:block;width:100%;padding:0;border:0;border-radius:12px;overflow:hidden;aspect-ratio:1;cursor:zoom-in;background:var(--soft)}
+.gal img{width:100%;height:100%;object-fit:cover;transition:transform .35s}
+.gal button:hover img{transform:scale(1.04)}
+.gal figcaption{font-size:14px;color:var(--mute);margin-top:8px}
+.gal figcaption b{color:var(--ink);font-weight:700}
+.lb{position:fixed;inset:0;z-index:50;background:rgba(3,14,22,.88);display:grid;grid-template-columns:56px minmax(0,1fr) 56px;align-items:center;gap:8px;padding:16px}
+.lb[hidden]{display:none}
+.lb figure{margin:0;display:grid;justify-items:center;gap:10px}
+.lb img{max-height:calc(100svh - 110px);width:auto;max-width:100%;border-radius:12px}
+.lb figcaption{color:#e3eff8;font-size:15px;text-align:center}
+.lb button{min-width:48px;min-height:48px;border-radius:50%;border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.1);color:#fff;font-size:24px;cursor:pointer}
+.lb button:hover{background:rgba(255,255,255,.22)}
+.lbx{position:absolute;top:14px;right:14px}
+.spon .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,64px);align-items:center}
+.smark{background:#1f2d6e;color:#e8edfb;border-radius:18px;padding:clamp(26px,4vw,44px) 20px;text-align:center;font-weight:300;font-stretch:125%;font-size:clamp(40px,6.5vw,80px);letter-spacing:.14em;line-height:1;box-shadow:inset 0 -6px 0 rgba(0,0,0,.18)}
+.smark small{display:block;font-size:14px;letter-spacing:0;font-stretch:100%;font-weight:500;color:#b9c4ea;margin-top:14px}
+@media(max-width:900px){.gal{grid-template-columns:repeat(2,minmax(0,1fr))}.spon .wrap{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.lb{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}.lb figure{grid-column:1}.lbn{display:none}.gal figcaption{font-size:13px}}
+@media(max-width:600px){.plist button{font-size:14px;padding:6px 6px;gap:8px}.plist small{display:none}.vbar button{padding:0 11px;font-size:14px}}
+.comp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-top:20px}
+.comp div{background:var(--bg);padding:20px}
+.comp p{color:var(--mute);margin-top:6px}
+/* cycle */
+.cyc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);margin-top:36px;align-items:center}
+.cyc .fig{min-height:460px}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.steps button{width:100%;text-align:left;display:grid;grid-template-columns:34px minmax(0,1fr);gap:12px;padding:10px 12px;border-radius:10px;border:0;background:transparent;color:#fff;cursor:pointer}
+.steps button:hover{background:rgba(255,255,255,.08)}
+.steps button[aria-current=true]{background:rgba(255,255,255,.14)}
+.steps i{font-style:normal;width:30px;height:30px;border-radius:50%;border:2px solid rgba(255,255,255,.5);display:grid;place-items:center;font-weight:800;font-size:14px}
+.steps [aria-current=true] i{background:var(--sun);border-color:var(--sun);color:#0a2232}
+.steps b{display:block;font-size:16px}
+.steps span{display:block;font-size:15px;color:#cfe2ef}
+/* map */
+.kz{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:clamp(20px,3vw,44px);margin-top:36px;align-items:start}
+.kz .fig{aspect-ratio:16/10;min-height:0;width:100%}
+@media(min-width:901px){.kz>div:first-child{position:sticky;top:84px}}
+.places{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.places button{width:100%;text-align:left;display:grid;grid-template-columns:30px minmax(0,1fr);gap:12px;padding:9px 10px;border:0;border-radius:10px;background:transparent;cursor:pointer}
+.places button:hover,.places button[aria-current=true]{background:var(--soft)}
+.places i{font-style:normal;width:26px;height:26px;border-radius:50%;background:var(--sun);color:#0a2232;font-weight:800;font-size:13px;display:grid;place-items:center}
+.places [aria-current=true] i{background:var(--coral);color:#fff}
+.places span{display:block;color:var(--mute);font-size:15px}
+/* testing */
+.track{list-style:none;margin:40px 0 0;padding:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));position:relative}
+.track::before{content:"";position:absolute;left:8%;right:8%;top:23px;height:6px;border-radius:3px;background:linear-gradient(90deg,var(--sun),var(--lake))}
+.track li{position:relative;padding:0 10px;text-align:center}
+.track i{font-style:normal;position:relative;margin:0 auto 14px;width:52px;height:52px;border-radius:50%;background:var(--bg);border:5px solid var(--lake);display:grid;place-items:center;font-weight:800;font-size:18px}
+.track li:first-child i{border-color:var(--sun)}
+.track p{color:var(--mute);font-size:15px;margin-top:6px}
+.ends{display:flex;justify-content:space-between;gap:16px;margin-top:22px;font-weight:700;font-size:15px}
+/* future */
+.fut{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:36px}
+.fut .card{padding:0;overflow:hidden}
+.fut svg{width:100%;height:150px;display:block;margin:0;background:light-dark(#d9ecf7,#0f2c42)}
+.fut div{padding:20px}
+/* cta + footer */
+.cta{background:var(--sun);color:#0a2232}
+.cta .wrap{display:flex;flex-wrap:wrap;gap:20px;align-items:center;justify-content:space-between}
+.cta p{margin-top:8px;font-size:17px;max-width:56ch}
+footer{background:var(--foot);color:#d8e9f5}
+footer .wrap{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px}
+footer nav{display:flex;flex-wrap:wrap;gap:4px 18px;align-content:start}
+footer nav a{text-decoration:none;padding:6px 0}
+footer nav a:hover{text-decoration:underline}
+@media(max-width:900px){.sim{grid-template-columns:minmax(0,1fr)}.panel{height:auto;min-height:0}.stats{grid-template-columns:repeat(4,minmax(0,1fr))}.htop,.swarm,.cyc,.kz{grid-template-columns:minmax(0,1fr)}.cyc .fig{min-height:400px}.comp,.fut{grid-template-columns:repeat(2,minmax(0,1fr))}.fut .card:last-child{grid-column:1/-1}.track{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:28px}.track::before{display:none}}
+@media(max-width:600px){.two,.src,.comp,.fut,footer .wrap{grid-template-columns:minmax(0,1fr)}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.track{grid-template-columns:minmax(0,1fr)}.track li{display:grid;grid-template-columns:52px minmax(0,1fr);gap:14px;text-align:left;padding:0}.track i{margin:0}.capr{font-size:13px}.brand span{display:none}.cmp{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack th,.stack td{border:0;padding:3px 0;width:auto}.stack td{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:8px}.stack td::before{content:attr(data-l);color:var(--mute);font-weight:500}.cyc .fig{min-height:340px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <div class="wrap">
+    <a class="brand" href="#live" aria-label="SHARK home">
+      <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect x="3" y="4" width="8" height="26" rx="4" fill="#ffd60a"/><rect x="23" y="4" width="8" height="26" rx="4" fill="#ffd60a"/><rect x="10" y="4" width="14" height="14" rx="3" fill="#1f2d6e" stroke="#fff" stroke-width="1.5"/><rect x="11" y="19" width="12" height="10" fill="#fff"/><path d="M14 19v10M17 19v10M20 19v10" stroke="#0a5d93" stroke-width="1"/><circle cx="14.5" cy="15" r="1.6" fill="#cfd8e0"/><circle cx="19.5" cy="15" r="1.6" fill="#cfd8e0"/></svg>
+      SHARK<span style="font-weight:500;font-stretch:100%;font-size:14px;color:#bcd5e7;margin-left:4px">water robots</span>
+    </a>
+    <nav class="links" aria-label="Sections">
+      <a href="#problem">Problem</a><a href="#swarm">Solution</a><a href="#robot">Robot</a><a href="#how">How it works</a><a href="#kazakhstan">Kazakhstan</a><a href="#testing">Testing</a><a href="#future">Future</a><a class="go" href="#live">Live map</a>
+    </nav>
+  </div>
+</header>
+
+<section id="live" class="band blue hero">
+  <div class="wrap">
+    <div class="htop">
+      <h1>Small robots that keep rivers and lakes clean</h1>
+      <div>
+        <p class="lede">SHARK is a swarm of small autonomous robots that float on the water. Each one sweeps its own sector like a robot vacuum, scoops floating litter into its cage and measures water quality on the way.</p>
+        <div class="btns"><a class="btn y" href="#robot">Meet the robot</a><a class="btn" href="#how">How it works</a></div>
+        <p class="by">Innovative model for monitoring and cleaning water areas · Project by Abzhan Tamerlan, 2026</p>
+      </div>
+    </div>
+    <div class="sim">
+      <div>
+        <div class="stage" id="stage"><canvas id="cv" aria-label="Simulated map of a polluted bay with robots collecting litter" role="img"></canvas></div>
+        <div class="ctrl" role="group" aria-label="Simulation controls">
+          <button class="btn y" id="play" type="button">Pause</button>
+          <div class="seg" role="group" aria-label="Speed"><button type="button" data-s="1" aria-pressed="true">1×</button><button type="button" data-s="2" aria-pressed="false">2×</button><button type="button" data-s="4" aria-pressed="false">4×</button></div>
+          <div class="seg" role="group" aria-label="Number of robots"><button type="button" id="minus" aria-label="Fewer robots">−</button><output id="nrob">4 robots</output><button type="button" id="plus" aria-label="More robots">+</button></div>
+          <button class="btn" id="sens" type="button" aria-pressed="true">Sensor range</button>
+          <button class="btn" id="litter" type="button">Add litter</button>
+          <button class="btn" id="fault" type="button">Simulate a fault</button>
+          <button class="btn" id="reset" type="button">Reset</button>
+        </div>
+      </div>
+      <aside class="panel" aria-live="off">
+        <div class="stats">
+          <div class="stat"><b id="sBase">0</b><span>items at base</span></div>
+          <div class="stat"><b id="sFloat">0</b><span>litter still floating</span></div>
+          <div class="stat"><b id="sCov">0%</b><span>water surveyed</span></div>
+          <div class="stat"><b id="sAct">4/4</b><span>robots working</span></div>
+        </div>
+        <div><p class="ptitle">Robots and cages <span id="clock">00:00</span></p><ul class="rlist" id="rlist"></ul></div>
+        <div><p class="ptitle">Water readings by sector</p>
+          <table class="read"><thead><tr><th>Sector</th><th>pH</th><th>Temp</th><th>Turbidity</th></tr></thead><tbody id="rtab"></tbody></table></div>
+        <div><p class="ptitle">Events</p><ul class="log" id="log"></ul></div>
+      </aside>
+    </div>
+    <div class="legend">
+      <span><i style="background:#8fd3f5"></i>Bottle</span><span><i style="background:#f4f6f8"></i>Bag</span><span><i style="background:#ff7a3d"></i>Packaging</span><span><i style="background:#c8ced6"></i>Can</span><span><i style="background:#5c6a34"></i>Not yet surveyed</span><span><i style="background:#1688c2"></i>Surveyed</span>
+      <span>Click the water to drop litter. This is a simulation: robots, litter and readings are modelled, not live data.</span>
+    </div>
+  </div>
+</section>
+
+<section id="problem" class="band">
+  <div class="wrap">
+    <div class="two">
+      <h2>Litter in rivers and lakes does not clean itself up</h2>
+      <p class="intro">Pollution lowers water quality, damages aquatic ecosystems and directly affects people, farming and energy. As cities grow, the load on rivers and lakes keeps rising.</p>
+    </div>
+    <div class="src">
+      <div class="card"><svg viewBox="0 0 56 56" aria-hidden="true"><path d="M17 10h8v5l4 6v25a4 4 0 0 1-4 4h-8a4 4 0 0 1-4-4V21l4-6z" fill="#8fd3f5" stroke="var(--lake)" stroke-width="2.5" stroke-linejoin="round"/><rect x="17" y="6" width="8" height="5" rx="1" fill="var(--lake)"/><path d="M33 26c4-3 12-3 16 1l-2 20c-3 3-10 3-13 0z" fill="#fff" stroke="var(--lake)" stroke-width="2.5" stroke-linejoin="round"/><path d="M37 27c0-5 8-5 8 0" fill="none" stroke="var(--lake)" stroke-width="2.5"/></svg><h3>Household waste</h3><p>Plastic bottles, bags and packaging end up in the water.</p></div>
+      <div class="card"><svg viewBox="0 0 56 56" aria-hidden="true"><path d="M4 44V24l11 7v-7l11 7V12h8v32z" fill="var(--soft)" stroke="var(--lake)" stroke-width="2.5" stroke-linejoin="round"/><path d="M34 34h12v6" fill="none" stroke="var(--lake)" stroke-width="4"/><path d="M46 44c-2 3-2 5 0 6 2-1 2-3 0-6z" fill="var(--coral)"/><path d="M2 48c6-3 10 3 16 0s10-3 16 0 10 3 18 0" fill="none" stroke="var(--lake)" stroke-width="2.5"/></svg><h3>Industrial discharge</h3><p>Wastewater from factories flows into rivers.</p></div>
+      <div class="card"><svg viewBox="0 0 56 56" aria-hidden="true"><path d="M14 20a8 8 0 0 1 15-4 7 7 0 0 1 12 5 6 6 0 0 1-1 12H16a7 7 0 0 1-2-13z" fill="#fff" stroke="var(--lake)" stroke-width="2.5" stroke-linejoin="round"/><path d="M20 37l-2 4M28 37l-2 4M36 37l-2 4" stroke="var(--lake)" stroke-width="2.5" stroke-linecap="round"/><path d="M4 52l14-6h20l14 6" fill="#ffd60a" stroke="var(--lake)" stroke-width="2.5" stroke-linejoin="round"/></svg><h3>Farm runoff</h3><p>Rain and irrigation wash substances from fields into the water.</p></div>
+    </div>
+    <div class="strip" aria-hidden="true">
+      <svg viewBox="0 0 900 130" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="wg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1689c2"/><stop offset="1" stop-color="#0a5d93"/></linearGradient></defs><rect width="900" height="130" fill="url(#wg)"/><path d="M0 40c60-10 120 10 180 0s120-10 180 0 120 10 180 0 120-10 180 0 120 10 180 0" fill="none" stroke="rgba(255,255,255,.25)" stroke-width="3"/><g transform="translate(120 62) rotate(-14)"><rect x="-38" y="-14" width="76" height="28" rx="12" fill="#8fd3f5"/><rect x="38" y="-8" width="12" height="16" rx="2" fill="#2a7de1"/></g><g fill="#8fd3f5"><path d="M400 50l26 6-8 20-24-8z"/><path d="M436 70l20-4 4 18-20 2z"/><path d="M382 80l16 2-4 14-14-6z"/><path d="M462 44l12 4-4 10-10-4z"/></g><g fill="#e6f7ff" id="mp"></g><path d="M560 104h300M840 96l20 8-20 8" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </div>
+    <div class="capr"><span>A bottle in the water</span><span>Breaks into fragments</span><span>Microparticles drift far with the current</span></div>
+    <div class="two top">
+      <div><h3>Plastic stays for a very long time</h3><p class="mute">It breaks down extremely slowly, crumbling into tiny particles that spread through the whole ecosystem. Currents carry it far from where it entered the water.</p></div>
+      <div><h3>Today's clean-up methods fall short</h3><p class="mute">Special boats, nets, shore machinery and manual labour cost a lot of time and money, don't suit every water body, and leave nobody watching the water after a one-off clean-up.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="swarm" class="band soft">
+  <div class="wrap">
+    <div class="two">
+      <h2>Many small robots instead of one big boat</h2>
+      <p class="intro">SHARK combines robotics, artificial intelligence and environmental monitoring in one system. Small autonomous robots work the surface as a single network: they find and collect floating litter and, at the same time, check the water with cameras and sensors.</p>
+    </div>
+    <div class="swarm">
+      <table class="cmp stack">
+        <thead><tr><th></th><th>Traditional clean-up</th><th class="us">SHARK swarm</th></tr></thead>
+        <tbody>
+          <tr><th>Coverage</th><td data-l="Traditional">One boat or crew at a time</td><td class="us" data-l="SHARK">Every sector has its own robot</td></tr>
+          <tr><th>When a unit stops</th><td data-l="Traditional">The clean-up stops</td><td class="us" data-l="SHARK">The other robots keep working</td></tr>
+          <tr><th>After the clean-up</th><td data-l="Traditional">Nobody keeps watching the water</td><td class="us" data-l="SHARK">Continuous monitoring with sensors</td></tr>
+          <tr><th>Equipment</th><td data-l="Traditional">Large vessels and heavy machinery</td><td class="us" data-l="SHARK">Several small robots instead of one expensive vessel</td></tr>
+          <tr><th>Telling litter apart</th><td data-l="Traditional">By eye, by hand</td><td class="us" data-l="SHARK">AI recognizes bottles, bags and other waste</td></tr>
+          <tr><th>People's role</th><td data-l="Traditional">Collecting on the water</td><td class="us" data-l="SHARK">Sorting and recycling at the base</td></tr>
+        </tbody>
+      </table>
+      <ul class="adv">
+        <li><svg viewBox="0 0 44 44" aria-hidden="true"><rect x="3" y="3" width="38" height="38" rx="6" fill="none" stroke="var(--lake)" stroke-width="2.5"/><path d="M22 3v38M3 22h38" stroke="var(--lake)" stroke-width="2" stroke-dasharray="3 3"/><g fill="#ffd60a" stroke="var(--navy)" stroke-width="1.5"><circle cx="12" cy="12" r="4"/><circle cx="32" cy="12" r="4"/><circle cx="12" cy="32" r="4"/><circle cx="32" cy="32" r="4"/></g></svg><div><h3>Distributed work</h3><p>The water is split into zones, for example four sectors. Each robot covers its own, so a large area is controlled quickly.</p></div></li>
+        <li><svg viewBox="0 0 44 44" aria-hidden="true"><path d="M10 12L34 12L22 34Z" fill="none" stroke="var(--lake)" stroke-width="2.5" stroke-dasharray="4 3"/><circle cx="10" cy="12" r="6" fill="#ffd60a" stroke="var(--navy)" stroke-width="1.5"/><circle cx="34" cy="12" r="6" fill="#ffd60a" stroke="var(--navy)" stroke-width="1.5"/><circle cx="22" cy="34" r="6" fill="none" stroke="var(--coral)" stroke-width="2.5"/></svg><div><h3>Modular and reliable</h3><p>The robots are linked but work independently. If one stops or goes to unload, the rest carry on cleaning.</p></div></li>
+        <li><svg viewBox="0 0 44 44" aria-hidden="true"><path d="M2 32c5-4 9 4 14 0s9-4 14 0 9 4 12 0" fill="none" stroke="var(--lake)" stroke-width="2.5"/><circle cx="18" cy="16" r="9" fill="none" stroke="var(--lake)" stroke-width="2.5"/><path d="M25 23l8 8" stroke="var(--lake)" stroke-width="3" stroke-linecap="round"/><path d="M13 17h3l2-4 2 7 2-3h2" fill="none" stroke="var(--coral)" stroke-width="2" stroke-linejoin="round"/></svg><div><h3>Cleaning plus monitoring</h3><p>While it hunts for and collects litter, the system also measures the water and gathers environmental data.</p></div></li>
+        <li><svg viewBox="0 0 44 44" aria-hidden="true"><path d="M4 13V4h9M31 4h9v9M40 31v9h-9M13 40H4v-9" fill="none" stroke="var(--coral)" stroke-width="2.5"/><path d="M18 12h8v3l3 5v14a3 3 0 0 1-3 3h-8a3 3 0 0 1-3-3V20l3-5z" fill="#8fd3f5" stroke="var(--lake)" stroke-width="2"/></svg><div><h3>AI recognition</h3><p>A camera and AI algorithms tell plastic bottles, bags and other kinds of waste apart.</p></div></li>
+        <li><svg viewBox="0 0 44 44" aria-hidden="true"><path d="M9 14h26l-3 26H12z" fill="#ffd60a" stroke="var(--navy)" stroke-width="2" stroke-linejoin="round"/><path d="M6 14h32M17 14V8h10v6" fill="none" stroke="var(--navy)" stroke-width="2"/><path d="M17 22l5 5 5-5M22 27v-8" fill="none" stroke="var(--navy)" stroke-width="2" stroke-linecap="round"/></svg><div><h3>Help for people</h3><p>Robots find, collect and deliver litter to the base station. People sort it and send it for recycling.</p></div></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="robot" class="band">
+  <div class="wrap">
+    <div class="two">
+      <h2>Meet the prototype</h2>
+      <p class="intro">A 3D model of the 3D-printed prototype: a catamaran with two yellow pontoons, a sealed navy shell and an open cage between the hulls. Turn it, take it apart and click any part to see what it does.</p>
+    </div>
+    <div class="cad">
+      <div>
+        <div class="vbox" id="vbox">
+          <canvas id="gl" role="img" aria-label="Interactive 3D model of the SHARK robot"></canvas>
+          <div class="tip" id="tip" hidden></div>
+          <p class="nogl" id="nogl" hidden>This browser can't show the 3D view because WebGL is turned off. The parts list still works.</p>
+        </div>
+        <div class="vbar" role="group" aria-label="3D view controls">
+          <div class="seg2" role="group" aria-label="Camera"><button type="button" data-view="iso">3D</button><button type="button" data-view="front">Front</button><button type="button" data-view="side">Side</button><button type="button" data-view="top">Top</button></div>
+          <div class="seg2" role="group" aria-label="Zoom"><button type="button" id="zIn" aria-label="Zoom in">+</button><button type="button" id="zOut" aria-label="Zoom out">−</button></div>
+          <button type="button" class="tg" id="tExp" aria-pressed="false">Exploded</button>
+          <button type="button" class="tg" id="tShell" aria-pressed="false">Hide shell</button>
+          <button type="button" class="tg" id="tFlap" aria-pressed="false">Run flap</button>
+          <button type="button" class="tg" id="tSpin" aria-pressed="true">Auto-rotate</button>
+        </div>
+        <p class="small mute" style="margin-top:8px">Drag to rotate. Click the model, then scroll to zoom; on a phone, pinch. Click any part to highlight it.</p>
+      </div>
+      <div>
+        <div class="info">
+          <div class="ihead"><h3 id="iName">Whole robot</h3><button type="button" class="mini" id="iClear" hidden>Show whole robot</button></div>
+          <p class="chip" id="iTag">Prototype and planned modules</p>
+          <p class="mute" id="iDesc">Click a part on the model or in the list to highlight it. Parts marked schematic are not visible in the photos, so their shape and position are illustrative.</p>
+        </div>
+        <div class="plist" id="plist">
+          <p class="ph">Hull</p>
+          <ul><li><button type="button" data-k="pontoons"><i style="background:#ffd60a"></i>Pontoons</button></li><li><button type="button" data-k="beam"><i style="background:#ffd60a"></i>Cross-beam</button></li><li><button type="button" data-k="deck"><i style="background:#ffd60a"></i>Electronics deck</button></li></ul>
+          <p class="ph">Top shell</p>
+          <ul><li><button type="button" data-k="shell"><i style="background:#1f2d6e"></i>Top shell</button></li><li><button type="button" data-k="tabs"><i style="background:#1f2d6e"></i>Screw tabs</button></li></ul>
+          <p class="ph">Sensing</p>
+          <ul><li><button type="button" data-k="sensors"><i style="background:#cfd6dd"></i>Ultrasonic sensors</button></li><li><button type="button" data-k="camera"><i style="background:#15191f"></i>Camera module<small>schematic</small></button></li></ul>
+          <p class="ph">Collector</p>
+          <ul><li><button type="button" data-k="cage"><i style="background:#f2f4f6"></i>Collection cage</button></li><li><button type="button" data-k="flap"><i style="background:#f2f4f6"></i>Flap</button></li><li><button type="button" data-k="shaft"><i style="background:#e6e9ec"></i>Flap shaft</button></li><li><button type="button" data-k="servo"><i style="background:#1d2440"></i>Servo motor</button></li><li><button type="button" data-k="linkage"><i style="background:#ffd60a"></i>Linkage arm</button></li></ul>
+          <p class="ph">Drive and power</p>
+          <ul><li><button type="button" data-k="thrusters"><i style="background:#8a96a3"></i>Thrusters<small>schematic</small></button></li><li><button type="button" data-k="controller"><i style="background:#1f8a5b"></i>Controller<small>schematic</small></button></li><li><button type="button" data-k="battery"><i style="background:#2f3a48"></i>Battery<small>schematic</small></button></li></ul>
+        </div>
+      </div>
+    </div>
+    <div class="real">
+      <div class="two"><h3 style="font-size:24px">The real prototype</h3><p class="mute">Built and assembled: these are photos of the real robot. Tap a photo to enlarge it.</p></div>
+      <div class="gal" id="gal">
+        <figure><button type="button" data-i="0" aria-label="Enlarge front photo"><img src="img/p-front.jpg" alt="Front of the real SHARK robot: two ultrasonic sensors above the white collection cage" loading="lazy"></button><figcaption><b>Front.</b> Ultrasonic sensors above the cage mouth</figcaption></figure>
+        <figure><button type="button" data-i="1" aria-label="Enlarge top photo"><img src="img/p-top.jpg" alt="Top shell of the real robot with the TRONIX sponsor logo and a QR code" loading="lazy"></button><figcaption><b>Top.</b> The shell with our sponsor's TRONIX logo</figcaption></figure>
+        <figure><button type="button" data-i="2" aria-label="Enlarge open deck photo"><img src="img/p-deck.jpg" alt="Real robot with the top shell removed, showing servo, flap and cage" loading="lazy"></button><figcaption><b>Open deck.</b> Servo, flap and cage</figcaption></figure>
+        <figure><button type="button" data-i="3" aria-label="Enlarge rear photo"><img src="img/p-rear.jpg" alt="Rear of the real robot showing the linkage arm and flap inside the hull" loading="lazy"></button><figcaption><b>Rear.</b> Linkage arm and flap inside the hull</figcaption></figure>
+      </div>
+    </div>
+    <h3 style="margin-top:56px;font-size:24px">The full system, module by module</h3>
+    <div class="comp">
+      <div><h3>Propulsion</h3><p>Moves and maneuvers the robot on the water surface within its assigned zone.</p></div>
+      <div><h3>Camera and AI module</h3><p>Watches the surface and recognizes the type of litter.</p></div>
+      <div><h3>Sensors</h3><p>Detect objects in the water and measure its physical and chemical parameters.</p></div>
+      <div><h3>Control and navigation</h3><p>Steer the robot to a target and bring it back to base.</p></div>
+      <div><h3>Collector and cage</h3><p>Capture litter and hold it until the cage is full.</p></div>
+      <div><h3>Link and base station</h3><p>Coordinate the robots and receive the collected waste.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="how" class="band blue">
+  <div class="wrap">
+    <div class="two">
+      <h2>One robot, eight steps, on repeat</h2>
+      <p class="intro" style="color:#e3eff8">Every robot runs the same autonomous loop in its sector. Water monitoring never stops, whatever step the robot is on.</p>
+    </div>
+    <div class="cyc">
+      <div class="fig" id="ring"><svg id="rsvg" aria-label="Diagram of the eight-step work cycle" role="img"></svg></div>
+      <ol class="steps" id="steps">
+        <li><button type="button"><i>1</i><div><b>Observe</b><span>The robot moves through its zone and scans the water surface with its camera.</span></div></button></li>
+        <li><button type="button"><i>2</i><div><b>Detect</b><span>The camera and sensors pick up a foreign object and locate it.</span></div></button></li>
+        <li><button type="button"><i>3</i><div><b>Recognize</b><span>AI classifies the object: plastic bottle, bag or other waste.</span></div></button></li>
+        <li><button type="button"><i>4</i><div><b>Navigate</b><span>The navigation system steers the robot to the litter.</span></div></button></li>
+        <li><button type="button"><i>5</i><div><b>Collect</b><span>Up close, the collector switches on and the litter goes into the cage.</span></div></button></li>
+        <li><button type="button"><i>6</i><div><b>Deliver</b><span>When the cage is full, the robot returns to the base station and unloads.</span></div></button></li>
+        <li><button type="button"><i>7</i><div><b>Resume</b><span>With an empty cage, the robot heads back to its sector.</span></div></button></li>
+        <li><button type="button"><i>8</i><div><b>Monitor</b><span>Throughout the cycle, the system records water data for later analysis.</span></div></button></li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<section id="kazakhstan" class="band">
+  <div class="wrap">
+    <div class="two">
+      <h2>Built for Kazakhstan's rivers and lakes</h2>
+      <p class="intro">Rollout starts on shorelines, at spots where litter collects, and in safe zones for testing, then moves to the country's key water bodies.</p>
+    </div>
+    <div class="kz">
+      <div><div class="fig" id="map"><svg id="msvg" aria-label="Schematic map of Kazakhstan with target rivers and lakes" role="img"></svg></div><p class="small mute" style="margin-top:8px">Schematic map, simplified borders and rivers.</p></div>
+      <ol class="places" id="places">
+        <li><button type="button"><i>1</i><div><b>Ili River</b><span>Key river of the south-east, flowing into Balkhash. Water-quality checks and litter collection on selected stretches.</span></div></button></li>
+        <li><button type="button"><i>2</i><div><b>Lake Balkhash</b><span>One of the largest lakes in the country. Robots work along the shore, collecting plastic and floating waste.</span></div></button></li>
+        <li><button type="button"><i>3</i><div><b>Irtysh River</b><span>Large river used across many industries. Prototype trials on safe, accessible stretches.</span></div></button></li>
+        <li><button type="button"><i>4</i><div><b>Syr Darya</b><span>The south's key water source for farming. Constant watch and early detection of waste.</span></div></button></li>
+        <li><button type="button"><i>5</i><div><b>Zhaiyk (Ural) River</b><span>Major transboundary river in the west, where regular environmental monitoring matters most.</span></div></button></li>
+        <li><button type="button"><i>6</i><div><b>Esil River</b><span>One of the main waterways of the north. Keeping water clean near towns and villages.</span></div></button></li>
+        <li><button type="button"><i>7</i><div><b>Alakol and Zaysan lakes</b><span>Valuable natural ecosystems. Trials along the shore and where litter gathers.</span></div></button></li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<section id="testing" class="band soft">
+  <div class="wrap">
+    <div class="two">
+      <h2>Six tests before the big water</h2>
+      <p class="intro">Before launch on large rivers and lakes, the prototype is tested on a small, safe stretch of water in six stages.</p>
+    </div>
+    <ol class="track">
+      <li><i>1</i><div><h3>Stability and motion</h3><p>The robot floats steadily and moves correctly on the water.</p></div></li>
+      <li><i>2</i><div><h3>Detection accuracy</h3><p>How reliably the robot finds litter.</p></div></li>
+      <li><i>3</i><div><h3>Capture mechanism</h3><p>How well it grabs and collects waste.</p></div></li>
+      <li><i>4</i><div><h3>Teamwork</h3><p>Several robots working at the same time, in concert.</p></div></li>
+      <li><i>5</i><div><h3>Camera and sensors</h3><p>Quality of the camera and the measuring sensors.</p></div></li>
+      <li><i>6</i><div><h3>Data and efficiency</h3><p>Analysis of collected data and the system's overall effectiveness.</p></div></li>
+    </ol>
+    <div class="ends"><span>Small, safe test water</span><span style="color:var(--lake)">Large rivers and lakes</span></div>
+  </div>
+</section>
+
+<section id="future" class="band">
+  <div class="wrap">
+    <div class="two">
+      <h2>What comes next</h2>
+      <p class="intro">Three upgrades that make the swarm more independent and easier to manage.</p>
+    </div>
+    <div class="fut">
+      <div class="card"><svg viewBox="0 0 300 150" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><circle cx="232" cy="40" r="18" fill="#ffd60a"/><g stroke="#ffd60a" stroke-width="4" stroke-linecap="round"><path d="M232 8v8M232 64v8M200 40h8M256 40h8M210 18l6 6M248 56l6 6M254 18l-6 6M216 56l-6 6"/></g><path d="M0 118c30-8 60 8 90 0s60-8 90 0 60 8 120 0v32H0z" fill="#1689c2"/><g transform="translate(118 96)"><rect x="-56" y="-14" width="112" height="14" rx="7" fill="#ffd60a"/><rect x="-56" y="18" width="112" height="14" rx="7" fill="#ffd60a"/><rect x="-44" y="-8" width="62" height="34" rx="5" fill="#1f2d6e"/><g fill="#5ab6ec" stroke="#1f2d6e" stroke-width="2"><rect x="-40" y="-4" width="26" height="12"/><rect x="-12" y="-4" width="26" height="12"/><rect x="-40" y="10" width="26" height="12"/><rect x="-12" y="10" width="26" height="12"/></g><rect x="22" y="-4" width="30" height="30" fill="#fff"/></g></svg><div><h3>Solar power</h3><p class="mute">Solar panels on each robot for longer autonomous operation.</p></div></div>
+      <div class="card"><svg viewBox="0 0 300 150" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><g transform="translate(0 4)"><path d="M58 70h52l-6 64H64z" fill="#0a5d93"/><path d="M124 70h52l-6 64h-40z" fill="#ffd60a"/><path d="M190 70h52l-6 64h-40z" fill="#ff5440"/><g fill="#fff" opacity=".85"><rect x="72" y="92" width="24" height="6" rx="3"/><rect x="138" y="92" width="24" height="6" rx="3"/><rect x="204" y="92" width="24" height="6" rx="3"/></g><g transform="translate(84 30) rotate(20)"><rect x="-14" y="-5" width="28" height="10" rx="5" fill="#8fd3f5"/><rect x="14" y="-3" width="5" height="6" fill="#2a7de1"/></g><path d="M140 24c6-6 16-6 20 2l-2 20c-5 4-12 4-16 0z" fill="#fff" stroke="#0a5d93" stroke-width="2"/><circle cx="216" cy="38" r="10" fill="#c8ced6" stroke="#e2343b" stroke-width="4"/></g></svg><div><h3>Automatic sorting</h3><p class="mute">Separating litter by type right at the moment it is collected.</p></div></div>
+      <div class="card"><svg viewBox="0 0 300 150" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><rect x="104" y="10" width="92" height="150" rx="16" fill="#1f2d6e"/><rect x="112" y="24" width="76" height="126" rx="6" fill="#1689c2"/><path d="M112 118c14-8 30 6 46-2s20-4 30 0v34h-76z" fill="#d9c48c"/><path d="M112 70c20 4 30-8 50-4s20 0 26-2" stroke="rgba(255,255,255,.35)" stroke-width="2" fill="none"/><g fill="#ffd60a" stroke="#fff" stroke-width="2"><circle cx="132" cy="48" r="6"/><circle cx="168" cy="60" r="6"/><circle cx="140" cy="92" r="6"/></g><circle cx="174" cy="96" r="6" fill="#ff5440" stroke="#fff" stroke-width="2"/><rect x="136" y="14" width="28" height="4" rx="2" fill="#3a4a8a"/></svg><div><h3>Web map and app</h3><p class="mute">Data goes to an app that shows the water's condition on an interactive map, with robot control from a phone or computer.</p></div></div>
+    </div>
+  </div>
+</section>
+
+<section id="sponsor" class="band soft spon">
+  <div class="wrap">
+    <div><h2>Our sponsor</h2><p class="intro" style="margin-top:14px">The TRONIX name on the robot's top shell belongs to our sponsor. Thank you, TRONIX, for supporting the SHARK project.</p></div>
+    <div class="smark" role="img" aria-label="TRONIX">TRONIX<small>Project sponsor</small></div>
+  </div>
+</section>
+
+<section class="band cta">
+  <div class="wrap">
+    <div><h2>Watch the swarm clean a polluted bay</h2><p>Add robots, drop litter, trigger a fault and see how the others take over the empty sector.</p></div>
+    <a class="btn k" href="#live">Open the live map</a>
+  </div>
+</section>
+
+<footer class="band">
+  <div class="wrap">
+    <div>
+      <p style="font-weight:800;font-stretch:125%;font-size:22px;color:#fff">SHARK</p>
+      <p style="margin-top:6px">Innovative model for monitoring and cleaning water areas.</p>
+      <p style="margin-top:6px">Project author: Abzhan Tamerlan · Kazakhstan, 2026</p>
+      <p style="margin-top:6px">Sponsor: TRONIX</p>
+    </div>
+    <nav aria-label="Footer"><a href="#problem">Problem</a><a href="#swarm">Solution</a><a href="#robot">Robot</a><a href="#how">How it works</a><a href="#live">Live map</a><a href="#kazakhstan">Kazakhstan</a><a href="#testing">Testing</a><a href="#future">Future</a><a href="#sponsor">Sponsor</a></nav>
+  </div>
+</footer>
+
+<div class="lb" id="lb" hidden role="dialog" aria-modal="true" aria-label="Prototype photos">
+  <button type="button" class="lbn" id="lbPrev" aria-label="Previous photo">‹</button>
+  <figure><img id="lbImg" alt=""><figcaption id="lbCap"></figcaption></figure>
+  <button type="button" class="lbn" id="lbNext" aria-label="Next photo">›</button>
+  <button type="button" class="lbx" id="lbClose" aria-label="Close">×</button>
+</div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let seed=7;
+const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+
+/* ---------- microplastic dots in the problem strip ---------- */
+{let h='';for(let i=0;i<70;i++){const x=520+rnd()*360,y=30+rnd()*70;h+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(1.5+rnd()*2.5).toFixed(1)}"/>`}$('#mp').innerHTML=h}
+
+/* ================= LIVE SWARM SIMULATION ================= */
+const WW=1000,WH=560,DOCK={x:500,y:WH-128},R=64,CAP=5,L='ABCDEF';
+const shoreY=x=>WH-72+10*Math.sin(x/95)+5*Math.sin(x/33+1);
+const TYPES=[['bottle','plastic bottle'],['bag','plastic bag'],['pack','food wrapper'],['can','can']];
+const STATE={patrol:'Sweeping',chase:'Going to litter',collect:'Collecting',ret:'Returning to base',unload:'Unloading',fault:'Fault'};
+const cv=$('#cv'),ctx=cv.getContext('2d'),stage=$('#stage');
+const bg=document.createElement('canvas');bg.width=WW*2;bg.height=WH*2;const bx=bg.getContext('2d');
+const murk=document.createElement('canvas');murk.width=WW;murk.height=WH;const mx=murk.getContext('2d');
+const GX=50,GY=28,CW=WW/GX,CH=WH/GY;
+let S,k=1,dpr=1,vis=true,speed=1,nRob=4;
+
+function landPath(c){c.beginPath();c.moveTo(0,WH);for(let x=0;x<=WW;x+=10)c.lineTo(x,shoreY(x));c.lineTo(WW,WH);c.closePath()}
+function rr(c,x,y,w,h,r){c.beginPath();c.roundRect?c.roundRect(x,y,w,h,r):c.rect(x,y,w,h)}
+
+function paintBg(){
+  const c=bx;c.setTransform(2,0,0,2,0,0);seed=11;
+  const g=c.createLinearGradient(0,0,0,WH);g.addColorStop(0,'#0a5a92');g.addColorStop(1,'#1a92c9');c.fillStyle=g;c.fillRect(0,0,WW,WH);
+  c.strokeStyle='rgba(255,255,255,.08)';c.lineWidth=1.3;
+  for(let i=0;i<300;i++){const x=rnd()*WW,y=rnd()*WH,l=8+rnd()*18;c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x+l/2,y-3,x+l,y);c.stroke()}
+  landPath(c);c.fillStyle='#d6c189';c.fill();
+  c.save();landPath(c);c.clip();
+  c.strokeStyle='#efe3b8';c.lineWidth=16;c.beginPath();for(let x=0;x<=WW;x+=10)c.lineTo(x,shoreY(x));c.stroke();
+  c.fillStyle='rgba(160,140,80,.35)';for(let i=0;i<260;i++){c.fillRect(rnd()*WW,WH-60+rnd()*60,3+rnd()*6,1.5)}
+  for(let i=0;i<26;i++){const x=rnd()*WW;if(Math.abs(x-500)<170)continue;const y=shoreY(x)+22+rnd()*40,r=5+rnd()*6;c.fillStyle='rgba(60,70,30,.3)';c.beginPath();c.ellipse(x+3,y+4,r,r*.6,0,0,7);c.fill();c.fillStyle='#6f8f4e';c.beginPath();c.arc(x,y,r,0,7);c.fill();c.fillStyle='#8fae66';c.beginPath();c.arc(x-r*.3,y-r*.3,r*.45,0,7);c.fill()}
+  c.restore();
+  c.strokeStyle='rgba(255,255,255,.35)';c.lineWidth=2;c.beginPath();for(let x=0;x<=WW;x+=10)c.lineTo(x,shoreY(x)-5);c.stroke();
+  // pier + dock pad
+  c.fillStyle='#8b6b47';c.fillRect(488,DOCK.y+22,24,shoreY(500)-DOCK.y-14);
+  c.strokeStyle='#6d5236';c.lineWidth=1;for(let y=DOCK.y+26;y<shoreY(500)+6;y+=5){c.beginPath();c.moveTo(488,y);c.lineTo(512,y);c.stroke()}
+  c.fillStyle='rgba(0,30,50,.3)';c.fillRect(424,DOCK.y+10,160,16);
+  c.fillStyle='#eef2f5';c.fillRect(420,DOCK.y+6,160,16);
+  c.fillStyle='#ffd60a';for(let x=420;x<580;x+=16)c.fillRect(x,DOCK.y+6,8,4);
+  // base station building + sorting bins
+  c.fillStyle='rgba(60,50,20,.3)';c.fillRect(446,WH-58,120,40);
+  c.fillStyle='#f6f7f8';c.fillRect(440,WH-62,120,38);c.fillStyle='#1f2d6e';c.fillRect(436,WH-68,128,10);
+  c.fillStyle='#ffd60a';c.fillRect(440,WH-40,120,4);c.fillStyle='#0a5d93';c.fillRect(492,WH-54,16,30);
+  [['#0a5d93',584],['#ffd60a',604],['#ff5440',624]].forEach(([col,x])=>{c.fillStyle=col;c.fillRect(x,WH-52,14,18);c.fillStyle='rgba(0,0,0,.2)';c.fillRect(x,WH-52,14,3)});
+}
+
+function paintMurk(){
+  const c=mx;seed=23;c.globalCompositeOperation='source-over';c.clearRect(0,0,WW,WH);
+  c.fillStyle='rgba(98,100,50,.64)';c.fillRect(0,0,WW,WH);
+  for(let i=0;i<260;i++){const x=rnd()*WW,y=rnd()*WH,r=10+rnd()*40;c.fillStyle=rnd()<.5?`rgba(78,64,30,${(.03+rnd()*.07).toFixed(2)})`:`rgba(132,134,70,${(.03+rnd()*.06).toFixed(2)})`;c.beginPath();c.ellipse(x,y,r,r*(.5+rnd()*.5),rnd()*3,0,7);c.fill()}
+  c.globalCompositeOperation='destination-out';c.fillStyle='#000';landPath(c);c.fill();c.fillRect(416,DOCK.y+2,168,24);c.fillRect(484,DOCK.y+20,32,80);
+}
+function erase(x,y){const c=mx,r=R*.78,g=c.createRadialGradient(x,y,r*.55,x,y,r);g.addColorStop(0,'rgba(0,0,0,.5)');g.addColorStop(1,'rgba(0,0,0,0)');c.globalCompositeOperation='destination-out';c.fillStyle=g;c.beginPath();c.arc(x,y,r,0,7);c.fill()}
+
+function inWater(x,y){return x>6&&x<WW-6&&y>8&&y<shoreY(x)-14&&!(x>408&&x<592&&y>DOCK.y-8)}
+function addTrash(x,y,sp){for(let n=0;n<6;n++){const px=x+(rnd()-.5)*sp,py=y+(rnd()-.5)*sp;if(inWater(px,py)){const t=TYPES[Math.floor(rnd()*4)];S.trash.push({x:px,y:py,k:t[0],n:t[1],a:rnd()*6.3,s:rnd()*100,by:null});return}}}
+function lanes(sec,n){const w=WW/n,x0=sec*w+22,x1=(sec+1)*w-22,out=[];let f=0;for(let y=28;y<=412;y+=48,f++){out.push(f%2?{x:x1,y}:{x:x0,y},f%2?{x:x0,y}:{x:x1,y})}return out}
+function build(r){r.wp=r.sectors.flatMap(s=>lanes(s,S.n));let b=0,bd=1e9;r.wp.forEach((p,i)=>{const d=Math.hypot(p.x-r.x,p.y-r.y);if(d<bd){bd=d;b=i}});r.wi=b}
+function makeRobots(){
+  S.n=nRob;S.robots=[];S.read=[];S.trash.forEach(t=>t.by=null);
+  for(let i=0;i<S.n;i++){const r={id:i,x:DOCK.x+(i-(S.n-1)/2)*24,y:DOCK.y-4,a:-Math.PI/2,state:'patrol',sectors:[i],wp:[],wi:0,fill:0,target:null,timer:0,trail:[],tt:0,st:rnd()};r.wp=lanes(i,S.n);r.wi=0;S.robots.push(r);S.read.push({n:0,ph:0,t:0,tu:0})}
+  $('#nrob').textContent=S.n+' robots';$('#fault').textContent='Simulate a fault';
+}
+function log(m){S.log.unshift([S.t,m]);S.log.length=Math.min(S.log.length,5)}
+function fmt(t){t=Math.floor(t);return String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0')}
+
+function resetAll(){
+  seed=7;S={t:0,n:nRob,trash:[],robots:[],base:0,log:[],read:[],run:!RM,sens:true,inflow:0,grid:new Uint8Array(GX*GY),water:0};
+  paintMurk();
+  for(let gy=0;gy<GY;gy++)for(let gx=0;gx<GX;gx++){if(inWater((gx+.5)*CW,(gy+.5)*CH))S.water++;else S.grid[gy*GX+gx]=2}
+  seed=31;
+  [[150,170,150,16],[420,120,140,12],[760,260,170,14],[930,140,90,8],[300,340,160,10]].forEach(([x,y,sp,n])=>{for(let i=0;i<n;i++)addTrash(x,y,sp)});
+  for(let i=0;i<10;i++)addTrash(rnd()*WW,rnd()*400,40);
+  makeRobots();log('Swarm launched from the base station');
+  for(let i=0;i<540;i++)update(1/30);
+  $('#play').textContent=S.run?'Pause':'Play';$('#sens').setAttribute('aria-pressed','true');
+}
+function sectorOf(x){return clamp(Math.floor(x/(WW/S.n)),0,S.n-1)}
+function steer(r,tx,ty,dt,sp){
+  const dx=tx-r.x,dy=ty-r.y,d=Math.hypot(dx,dy);if(d<.01)return 0;
+  let df=Math.atan2(dy,dx)-r.a;df=Math.atan2(Math.sin(df),Math.cos(df));
+  r.a+=clamp(df,-3.2*dt,3.2*dt);
+  const v=sp*(.3+.7*Math.max(0,Math.cos(df))),st=Math.min(v*dt,d);
+  if(d<18){r.x+=dx/d*st;r.y+=dy/d*st}else{r.x+=Math.cos(r.a)*st;r.y+=Math.sin(r.a)*st}
+  return d;
+}
+function update(dt){
+  S.t+=dt;const sp=46;
+  for(const t of S.trash){if(t.by!==null)continue;t.x+=2.4*(.6+.4*Math.sin(S.t*.3+t.s))*dt;t.y+=2.2*Math.sin(S.t*.5+t.s)*dt;t.a+=.15*dt;t.x=clamp(t.x,8,WW-8);t.y=clamp(t.y,10,shoreY(t.x)-16);if(t.x>408&&t.x<592&&t.y>DOCK.y-8)t.y=DOCK.y-8}
+  S.inflow+=dt;if(S.inflow>7){S.inflow=0;addTrash(18,180,70);if(rnd()<.6)addTrash(18,160,90)}
+  for(const r of S.robots){
+    if(r.state==='fault')continue;
+    if(r.state==='patrol'&&r.fill<CAP){
+      let best=null,bd=R;for(const t of S.trash){if(t.by!==null)continue;const d=Math.hypot(t.x-r.x,t.y-r.y);if(d<bd&&r.sectors.includes(sectorOf(t.x))){bd=d;best=t}}
+      if(best){best.by=r.id;r.target=best;r.state='chase';log(`R${r.id+1} recognized a ${best.n}`)}
+    }
+    if(r.state==='patrol'){const p=r.wp[r.wi];if(steer(r,p.x,p.y,dt,sp)<8){r.wi++;if(r.wi>=r.wp.length){r.wp.reverse();r.wi=0}}}
+    else if(r.state==='chase'){const t=r.target;if(steer(r,t.x,t.y,dt,sp*.85)<11){S.trash.splice(S.trash.indexOf(t),1);r.target=null;r.fill++;r.state='collect';r.timer=.7}}
+    else if(r.state==='collect'){r.timer-=dt;if(r.timer<=0){if(r.fill>=CAP){r.state='ret';log(`R${r.id+1} cage full, heading to base`)}else r.state='patrol'}}
+    else if(r.state==='ret'){const tx=DOCK.x+(r.id-(S.n-1)/2)*24;if(steer(r,tx,DOCK.y-4,dt,sp*1.1)<6){r.state='unload';r.timer=1.8}}
+    else if(r.state==='unload'){r.timer-=dt;if(r.timer<=0){S.base+=r.fill;log(`R${r.id+1} unloaded ${r.fill} items, back to sector ${r.sectors.map(s=>L[s]).join('+')}`);r.fill=0;r.state='patrol'}}
+    r.y=Math.min(r.y,shoreY(r.x)-16);
+    r.tt+=dt;if(r.tt>.2){r.tt=0;r.trail.push([r.x,r.y]);if(r.trail.length>36)r.trail.shift()}
+    if(r.state==='patrol'||r.state==='chase'){
+      erase(r.x,r.y);
+      const rad=R*.7,g0=Math.floor((r.x-rad)/CW),g1=Math.floor((r.x+rad)/CW),h0=Math.floor((r.y-rad)/CH),h1=Math.floor((r.y+rad)/CH);
+      for(let gy=Math.max(0,h0);gy<=Math.min(GY-1,h1);gy++)for(let gx=Math.max(0,g0);gx<=Math.min(GX-1,g1);gx++){const i=gy*GX+gx;if(!S.grid[i]&&Math.hypot((gx+.5)*CW-r.x,(gy+.5)*CH-r.y)<rad)S.grid[i]=1}
+      r.st+=dt;if(r.st>1.2){r.st=0;const q=S.read[sectorOf(r.x)],near=Math.exp(-Math.hypot(r.x,r.y-180)/330);
+        const v={ph:7.7+.25*Math.sin(r.x/170)-.3*near+(rnd()-.5)*.08,t:16.4-r.y/260+(rnd()-.5)*.3,tu:6+34*near+(rnd()-.5)*2};
+        q.n++;q.ph+=(v.ph-q.ph)/q.n;q.t+=(v.t-q.t)/q.n;q.tu+=(v.tu-q.tu)/q.n}
+    }
+  }
+  const A=S.robots.filter(r=>r.state!=='fault');
+  for(let i=0;i<S.robots.length;i++)for(let j=i+1;j<S.robots.length;j++){const a=S.robots[i],b=S.robots[j],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);if(d>0&&d<26){const p=(26-d)/2,ux=dx/d,uy=dy/d;if(a.state!=='fault'&&a.state!=='unload'){a.x-=ux*p;a.y-=uy*p}if(b.state!=='fault'&&b.state!=='unload'){b.x+=ux*p;b.y+=uy*p}}}
+  S.active=A.length;
+}
+
+function fault(){
+  if(S.robots.some(r=>r.state==='fault')){
+    for(const r of S.robots){if(r.state==='fault')r.state=r.fill>=CAP?'ret':'patrol';r.sectors=[r.id];build(r)}
+    log('All robots repaired, sectors restored');$('#fault').textContent='Simulate a fault';return;
+  }
+  const act=S.robots.filter(r=>r.state==='patrol'||r.state==='chase');if(act.length<1||S.robots.length<2)return;
+  const r=act[Math.floor(rnd()*act.length)];
+  if(r.target){r.target.by=null;r.target=null}
+  r.state='fault';
+  const others=S.robots.filter(o=>o!==r);others.sort((a,b)=>Math.abs(a.id-r.id)-Math.abs(b.id-r.id)||a.fill-b.fill);
+  const nb=others[0];nb.sectors.push(...r.sectors);build(nb);
+  log(`R${r.id+1} fault! Sector ${r.sectors.map(s=>L[s]).join('+')} handed to R${nb.id+1}`);r.sectors=[];
+  $('#fault').textContent=`Repair R${r.id+1}`;
+}
+
+function pill(c,txt,x,y,bgc,fg,align){
+  c.font=`600 ${13/k}px Archivo,system-ui,sans-serif`;const w=c.measureText(txt).width+12/k,h=20/k;
+  let x0=align==='left'?x:x-w/2;x0=clamp(x0,2/k,WW-w-2/k);
+  c.fillStyle=bgc;rr(c,x0,y-h/2,w,h,6/k);c.fill();c.fillStyle=fg;c.textAlign='left';c.textBaseline='middle';c.fillText(txt,x0+6/k,y+.5/k);
+}
+function drawTrash(c,t,g){
+  c.save();c.translate(t.x,t.y);c.rotate(t.a);c.scale(g,g);
+  if(t.k==='bottle'){c.fillStyle='#8fd3f5';rr(c,-6.5,-2.6,13,5.2,2.4);c.fill();c.fillStyle='#2a7de1';c.fillRect(6.5,-1.6,2.4,3.2)}
+  else if(t.k==='bag'){c.fillStyle='rgba(246,248,250,.95)';c.beginPath();c.moveTo(-6,-3);c.quadraticCurveTo(-2,-7,2,-4);c.quadraticCurveTo(7,-5,6,1);c.quadraticCurveTo(7,6,1,5);c.quadraticCurveTo(-5,7,-6,2);c.closePath();c.fill();c.strokeStyle='rgba(0,0,0,.15)';c.lineWidth=.8;c.stroke()}
+  else if(t.k==='pack'){c.fillStyle='#ff7a3d';rr(c,-4.5,-3.5,9,7,1.2);c.fill();c.fillStyle='#fff';c.fillRect(-4.5,-.8,9,1.6)}
+  else{c.fillStyle='#c8ced6';c.beginPath();c.arc(0,0,3.8,0,7);c.fill();c.strokeStyle='#e2343b';c.lineWidth=1.6;c.beginPath();c.arc(0,0,2.3,0,7);c.stroke()}
+  c.restore();
+}
+function drawRobot(c,r,g,T){
+  c.save();c.translate(r.x,r.y);c.rotate(r.a);c.scale(g,g);
+  c.fillStyle='rgba(0,25,45,.35)';rr(c,-14,-10,32,24,6);c.fill();
+  c.fillStyle='#ffd60a';rr(c,-16,-12.5,32,7,3.5);c.fill();rr(c,-16,5.5,32,7,3.5);c.fill();
+  c.fillStyle='#fff3a0';c.fillRect(-13,-12,24,1.5);c.fillRect(-13,6,24,1.5);
+  c.fillStyle='#fff';c.fillRect(2,-5.5,14,11);c.strokeStyle='#7aa6c4';c.lineWidth=.7;for(let x=5;x<16;x+=3){c.beginPath();c.moveTo(x,-5.5);c.lineTo(x,5.5);c.stroke()}
+  c.fillStyle='#1f2d6e';rr(c,-17,-7.5,20,15,3);c.fill();
+  c.fillStyle='#d6dde4';c.beginPath();c.arc(1,-3,1.9,0,7);c.arc(1,3,1.9,0,7);c.fill();
+  c.restore();
+  if(r.state==='fault'){c.strokeStyle=`rgba(255,84,64,${(.55+.45*Math.sin(T*7)).toFixed(2)})`;c.lineWidth=3/k;c.beginPath();c.arc(r.x,r.y,22*g,0,7);c.stroke()}
+  if(r.state==='collect'){const p=1-r.timer/.7;c.strokeStyle=`rgba(255,214,10,${(1-p).toFixed(2)})`;c.lineWidth=3/k;c.beginPath();c.arc(r.x,r.y,(12+16*p)*g,0,7);c.stroke()}
+  const bw=26/k,by=r.y-18*g-9/k;
+  c.fillStyle='rgba(4,30,50,.6)';c.fillRect(r.x-bw/2,by,bw,4/k);c.fillStyle=r.state==='fault'?'#ff5440':'#ffd60a';c.fillRect(r.x-bw/2,by,bw*r.fill/CAP,4/k);
+  c.font=`800 ${12/k}px Archivo,system-ui,sans-serif`;c.textAlign='center';c.textBaseline='bottom';c.lineWidth=3/k;c.strokeStyle='rgba(4,30,50,.7)';c.strokeText('R'+(r.id+1),r.x,by-2/k);c.fillStyle='#fff';c.fillText('R'+(r.id+1),r.x,by-2/k);
+}
+function draw(T){
+  const c=ctx,g=clamp(.7/k,1,1.5),gt=clamp(.6/k,1,1.5);
+  c.setTransform(dpr*k,0,0,dpr*k,0,0);c.drawImage(bg,0,0,WW,WH);c.drawImage(murk,0,0);
+  const w=WW/S.n;
+  c.setLineDash([6/k,6/k]);c.strokeStyle='rgba(255,255,255,.5)';c.lineWidth=1.3/k;
+  for(let i=1;i<S.n;i++){c.beginPath();c.moveTo(i*w,0);c.lineTo(i*w,Math.min(shoreY(i*w)-10,424));c.stroke()}
+  c.setLineDash([]);
+  c.strokeStyle='rgba(255,255,255,.8)';c.lineWidth=2.5/k;c.beginPath();c.moveTo(2,200);c.lineTo(40,200);c.moveTo(32,193);c.lineTo(41,200);c.lineTo(32,207);c.stroke();
+  if(k>.55)pill(c,'River inflow',4,222,'rgba(4,30,50,.6)','#fff','left');
+  c.lineCap='round';
+  for(const r of S.robots){if(r.trail.length<2)continue;c.strokeStyle='rgba(255,255,255,.22)';c.lineWidth=2/k;c.beginPath();c.moveTo(r.trail[0][0],r.trail[0][1]);for(const p of r.trail)c.lineTo(p[0],p[1]);c.lineTo(r.x,r.y);c.stroke()}
+  for(const t of S.trash)drawTrash(c,t,gt);
+  if(S.sens)for(const r of S.robots){if(r.state==='fault'||r.state==='unload')continue;c.fillStyle='rgba(255,255,255,.06)';c.strokeStyle='rgba(255,255,255,.35)';c.lineWidth=1/k;c.beginPath();c.arc(r.x,r.y,R,0,7);c.fill();c.stroke();
+    if(r.state==='patrol'){const a=T*2.2+r.id*1.7;c.fillStyle='rgba(255,255,255,.1)';c.beginPath();c.moveTo(r.x,r.y);c.arc(r.x,r.y,R,a,a+.7);c.closePath();c.fill()}}
+  for(const r of S.robots){if(r.state!=='chase'||!r.target)continue;const t=r.target,s=11*gt,q=5*gt;c.strokeStyle='#ff5440';c.lineWidth=2.2/k;c.beginPath();
+    [[-1,-1],[1,-1],[1,1],[-1,1]].forEach(([sx,sy])=>{c.moveTo(t.x+sx*s,t.y+sy*s-sy*q);c.lineTo(t.x+sx*s,t.y+sy*s);c.lineTo(t.x+sx*s-sx*q,t.y+sy*s)});c.stroke();
+    c.setLineDash([3/k,4/k]);c.strokeStyle='rgba(255,84,64,.7)';c.lineWidth=1.4/k;c.beginPath();c.moveTo(r.x,r.y);c.lineTo(t.x,t.y);c.stroke();c.setLineDash([]);
+    if(k>.5)pill(c,t.n,t.x,t.y-s-14/k,'#ff5440','#fff')}
+  for(const r of S.robots)drawRobot(c,r,g,T);
+  for(let i=0;i<S.n;i++){const own=S.robots.find(r=>r.sectors.includes(i)),moved=own&&own.id!==i;const txt=w*k>120?`Sector ${L[i]}${own?' · R'+(own.id+1):''}`:L[i];pill(c,txt,i*w+w/2,16/k+4,moved?'rgba(255,84,64,.92)':'rgba(4,30,50,.6)','#fff')}
+  if(k>.5){pill(c,'Base station',500,WH-14,'rgba(4,30,50,.7)','#fff');if(k>.7)pill(c,'Sorting and recycling',612,WH-70,'rgba(4,30,50,.7)','#fff','left')}
+}
+function ui(){
+  $('#sBase').textContent=S.base;$('#sFloat').textContent=S.trash.length;
+  let cov=0;for(const v of S.grid)if(v===1)cov++;$('#sCov').textContent=Math.round(cov/S.water*100)+'%';
+  $('#sAct').textContent=S.robots.filter(r=>r.state!=='fault').length+'/'+S.n;$('#clock').textContent=fmt(S.t);
+  $('#rlist').innerHTML=S.robots.map(r=>`<li class="${r.state==='fault'?'f':''}"><span class="tag">R${r.id+1}</span><span>${STATE[r.state]}${r.sectors.length?' · '+r.sectors.map(s=>L[s]).join('+'):''}</span><span class="nf">${r.fill}/${CAP}</span><span class="bar"><i style="width:${r.fill/CAP*100}%"></i></span></li>`).join('');
+  $('#rtab').innerHTML=S.read.map((q,i)=>`<tr><td>${L[i]}</td><td>${q.n?q.ph.toFixed(1):'–'}</td><td>${q.n?q.t.toFixed(1)+' °C':'–'}</td><td>${q.n?Math.round(q.tu)+' NTU':'–'}</td></tr>`).join('');
+  $('#log').innerHTML=S.log.map(([t,m])=>`<li><b>${fmt(t)}</b>${m}</li>`).join('');
+}
+const ro=new ResizeObserver(()=>{dpr=Math.min(2,devicePixelRatio||1);const W=stage.clientWidth,H=stage.clientHeight;cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);k=W/WW;draw(performance.now()/1000)});
+const io=new IntersectionObserver(es=>{vis=es[0].isIntersecting},{threshold:0});
+let last=performance.now();
+function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(vis){if(S.run){let d=dt*speed;while(d>1e-6){const s=Math.min(d,1/30);update(s);d-=s}}draw(now/1000)}requestAnimationFrame(frame)}
+paintBg();resetAll();ro.observe(stage);io.observe(stage);ui();setInterval(()=>{if(vis)ui()},250);requestAnimationFrame(frame);
+
+$('#play').onclick=()=>{S.run=!S.run;$('#play').textContent=S.run?'Pause':'Play'};
+document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{speed=+b.dataset.s;document.querySelectorAll('[data-s]').forEach(o=>o.setAttribute('aria-pressed',String(o===b)))});
+$('#minus').onclick=()=>{if(nRob>2){nRob--;makeRobots();log(`Swarm resized to ${nRob} robots`);ui()}};
+$('#plus').onclick=()=>{if(nRob<6){nRob++;makeRobots();log(`Swarm resized to ${nRob} robots`);ui()}};
+$('#sens').onclick=()=>{S.sens=!S.sens;$('#sens').setAttribute('aria-pressed',String(S.sens))};
+$('#litter').onclick=()=>{for(let i=0;i<15;i++)addTrash(40+rnd()*920,30+rnd()*380,30);log('A wave of new litter drifted in');ui()};
+$('#fault').onclick=()=>{fault();ui()};
+$('#reset').onclick=()=>{resetAll();ui()};
+cv.addEventListener('click',e=>{const b=cv.getBoundingClientRect(),x=(e.clientX-b.left)/b.width*WW,y=(e.clientY-b.top)/b.height*WH;if(!inWater(x,y))return;const n0=S.trash.length;for(let i=0;i<4;i++)addTrash(x,y,36);if(S.trash.length>n0){log(`Litter dropped in sector ${L[sectorOf(x)]}`);ui()}});
+
+/* ================= ROBOT 3D MODEL (own WebGL renderer) ================= */
+{
+const cvs=$('#gl'),vbox=$('#vbox'),tip=$('#tip');
+const INFO={
+  pontoons:{n:'Pontoons',s:1,d:'Two buoyant hulls make the robot a catamaran. The wide stance keeps it steady on the water, and the channel between them leads litter straight into the cage.'},
+  beam:{n:'Cross-beam',s:1,d:'Ties both pontoons together at the front and stiffens the frame above the cage mouth.'},
+  deck:{n:'Electronics deck',s:1,d:'A plate between the hulls that carries the servo and the flap mechanism.'},
+  shell:{n:'Top shell',s:1,d:'The navy cover keeps the electronics dry. It is screwed on around its edge, comes off for maintenance and carries the name of our sponsor, TRONIX.'},
+  tabs:{n:'Screw tabs',s:1,d:'Tabs and screws along the edge hold the shell to the hull.'},
+  sensors:{n:'Ultrasonic sensors',s:1,d:'Two transducers on the front face measure the distance to obstacles and floating objects ahead.'},
+  camera:{n:'Camera and AI module',s:0,d:'Watches the water surface so the AI can tell bottles, bags and other litter apart. Not visible in the photos: position shown schematically.'},
+  cage:{n:'Collection cage',s:1,d:'Slatted cage between the pontoons. Litter stays in, water drains straight through.'},
+  flap:{n:'Flap',s:1,d:'Swings on its shaft to guide litter into the cage and keep it there. Press Run flap to see it move.'},
+  shaft:{n:'Flap shaft',s:1,d:'Carries the flap and passes on the motion from the linkage arm.'},
+  servo:{n:'Servo motor',s:1,d:'Turns the flap mechanism on command from the controller.'},
+  linkage:{n:'Linkage arm',s:1,d:'Printed arm with fasteners that connects the drive to the flap shaft.'},
+  thrusters:{n:'Thrusters',s:0,d:'Move and steer the robot within its sector. Not visible in the photos: shown schematically.'},
+  controller:{n:'Controller',s:0,d:'Runs navigation, the sensors and the collection cycle, and talks to the base station. Shown schematically.'},
+  battery:{n:'Battery',s:0,d:'Powers the motors, sensors and electronics. Shown schematically.'}
+};
+const pbtns=[...document.querySelectorAll('#plist [data-k]')];
+let selK=null;
+function showInfo(){
+  const i=selK&&INFO[selK];
+  $('#iName').textContent=i?i.n:'Whole robot';
+  const t=$('#iTag');t.textContent=i?(i.s?'From the prototype':'Schematic'):'Prototype and planned modules';t.classList.toggle('sch',!!i&&!i.s);
+  $('#iDesc').textContent=i?i.d:'Click a part on the model or in the list to highlight it. Parts marked schematic are not visible in the photos, so their shape and position are illustrative.';
+  $('#iClear').hidden=!i;
+}
+function select(k){selK=k;pbtns.forEach(b=>b.setAttribute('aria-current',String(b.dataset.k===k)));showInfo()}
+pbtns.forEach(b=>b.onclick=()=>select(selK===b.dataset.k?null:b.dataset.k));
+$('#iClear').onclick=()=>select(null);
+
+let gl=null;try{gl=cvs.getContext('webgl',{antialias:true,alpha:true,premultipliedAlpha:false})}catch(e){gl=null}
+if(!gl){$('#nogl').hidden=false}else{
+/* --- math --- */
+const M4={
+  id(){const m=new Float32Array(16);m[0]=m[5]=m[10]=m[15]=1;return m},
+  mul(a,b){const o=new Float32Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++){let s=0;for(let k=0;k<4;k++)s+=a[k*4+r]*b[c*4+k];o[c*4+r]=s}return o},
+  tr(x,y,z){const m=M4.id();m[12]=x;m[13]=y;m[14]=z;return m},
+  rx(a){const m=M4.id(),c=Math.cos(a),s=Math.sin(a);m[5]=c;m[6]=s;m[9]=-s;m[10]=c;return m},
+  ry(a){const m=M4.id(),c=Math.cos(a),s=Math.sin(a);m[0]=c;m[2]=-s;m[8]=s;m[10]=c;return m},
+  rz(a){const m=M4.id(),c=Math.cos(a),s=Math.sin(a);m[0]=c;m[1]=s;m[4]=-s;m[5]=c;return m},
+  persp(fy,asp,n,f){const t=1/Math.tan(fy/2),m=new Float32Array(16);m[0]=t/asp;m[5]=t;m[10]=(f+n)/(n-f);m[11]=-1;m[14]=2*f*n/(n-f);return m}
+};
+const mm=(...ms)=>ms.reduce((a,b)=>M4.mul(a,b));
+const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+const nrm=a=>{const l=Math.hypot(a[0],a[1],a[2])||1;return[a[0]/l,a[1]/l,a[2]/l]};
+function look(e,t,u){const z=nrm(sub(e,t)),x=nrm(cross(u,z)),y=cross(z,x),m=M4.id();m[0]=x[0];m[4]=x[1];m[8]=x[2];m[1]=y[0];m[5]=y[1];m[9]=y[2];m[2]=z[0];m[6]=z[1];m[10]=z[2];m[12]=-dot(x,e);m[13]=-dot(y,e);m[14]=-dot(z,e);return m}
+const tp=(m,p)=>[m[0]*p[0]+m[4]*p[1]+m[8]*p[2]+m[12],m[1]*p[0]+m[5]*p[1]+m[9]*p[2]+m[13],m[2]*p[0]+m[6]*p[1]+m[10]*p[2]+m[14]];
+const td=(m,v)=>[m[0]*v[0]+m[4]*v[1]+m[8]*v[2],m[1]*v[0]+m[5]*v[1]+m[9]*v[2],m[2]*v[0]+m[6]*v[1]+m[10]*v[2]];
+const hex=h=>[parseInt(h.slice(1,3),16)/255,parseInt(h.slice(3,5),16)/255,parseInt(h.slice(5,7),16)/255];
+const I=M4.id();
+/* --- geometry builders: flat faces + CAD edge lines --- */
+function G(){return{p:[],n:[],c:[],l:[],col:[1,1,1]}}
+function triN(g,a,b,c,na,nb,nc){g.p.push(...a,...b,...c);g.n.push(...na,...nb,...nc);for(let i=0;i<3;i++)g.c.push(...g.col)}
+function tri(g,a,b,c){const n=nrm(cross(sub(b,a),sub(c,a)));triN(g,a,b,c,n,n,n)}
+function quad(g,a,b,c,d){tri(g,a,b,c);tri(g,a,c,d)}
+function ln(g,a,b){g.l.push(...a,...b)}
+function box(g,m,x0,y0,z0,x1,y1,z1){
+  const P=[[x0,y0,z0],[x1,y0,z0],[x1,y1,z0],[x0,y1,z0],[x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1]].map(p=>tp(m,p));
+  [[0,1,2,3],[4,5,6,7],[0,1,5,4],[3,2,6,7],[0,3,7,4],[1,2,6,5]].forEach(f=>quad(g,P[f[0]],P[f[1]],P[f[2]],P[f[3]]));
+  [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]].forEach(e=>ln(g,P[e[0]],P[e[1]]));
+}
+const cbox=(g,m,w,h,d)=>box(g,m,-w/2,-h/2,-d/2,w/2,h/2,d/2);
+function loft(g,m,pts,rings){
+  let cx=0,cz=0;pts.forEach(p=>{cx+=p[0];cz+=p[1]});cx/=pts.length;cz/=pts.length;
+  const R=rings.map(([y,sx,sz])=>pts.map(([x,z])=>tp(m,[cx+(x-cx)*sx,y,cz+(z-cz)*sz]))),n=pts.length,A=R[0],B=R[R.length-1];
+  for(let i=1;i<n-1;i++){tri(g,A[0],A[i],A[i+1]);tri(g,B[0],B[i],B[i+1])}
+  for(let r=0;r<R.length-1;r++)for(let i=0;i<n;i++){const j=(i+1)%n;quad(g,R[r][i],R[r][j],R[r+1][j],R[r+1][i]);ln(g,R[r][i],R[r+1][i])}
+  R.forEach(q=>{for(let i=0;i<n;i++)ln(g,q[i],q[(i+1)%n])});
+}
+function cyl(g,m,r0,r1,x0,x1,seg,lines){ /* along local x; r0>0 makes a tube */
+  const P=(x,r,a)=>tp(m,[x,r*Math.cos(a),r*Math.sin(a)]),N=(a,s)=>nrm(td(m,[0,s*Math.cos(a),s*Math.sin(a)]));
+  for(let i=0;i<seg;i++){const a=i/seg*Math.PI*2,b=(i+1)/seg*Math.PI*2;
+    triN(g,P(x0,r1,a),P(x0,r1,b),P(x1,r1,b),N(a,1),N(b,1),N(b,1));triN(g,P(x0,r1,a),P(x1,r1,b),P(x1,r1,a),N(a,1),N(b,1),N(a,1));
+    if(r0>0){triN(g,P(x0,r0,a),P(x0,r0,b),P(x1,r0,b),N(a,-1),N(b,-1),N(b,-1));triN(g,P(x0,r0,a),P(x1,r0,b),P(x1,r0,a),N(a,-1),N(b,-1),N(a,-1));quad(g,P(x0,r0,a),P(x0,r0,b),P(x0,r1,b),P(x0,r1,a));quad(g,P(x1,r0,a),P(x1,r0,b),P(x1,r1,b),P(x1,r1,a))}
+    else{tri(g,P(x0,0,0),P(x0,r1,a),P(x0,r1,b));tri(g,P(x1,0,0),P(x1,r1,a),P(x1,r1,b))}
+    if(lines!==false){ln(g,P(x0,r1,a),P(x0,r1,b));ln(g,P(x1,r1,a),P(x1,r1,b));if(r0>0)ln(g,P(x1,r0,a),P(x1,r0,b))}
+  }
+}
+/* --- the robot, modelled from the prototype photos (x = forward, y = up, z = right) --- */
+const Y='#ffd60a',NV='#1f2d6e',WT='#f2f4f6',INK=[.04,.13,.2],WHITE=[1,1,1];
+const parts=[];
+function part(k,ex,o,build){const g=G();build(g);parts.push(Object.assign({k,ex,g,shell:false,la:.5,lc:INK},o))}
+const col=(g,h)=>{g.col=hex(h)};
+const HULL=[[15,-6.5],[15,-11],[-8,-9.6],[-15,-7.6],[-15,-6.5]],HR=[[0,.97,.6],[1.1,.995,.88],[2.4,1,1],[8.3,1,1]];
+part('pontoons',[0,0,-5],{},g=>{col(g,Y);loft(g,I,HULL,HR)});
+part('pontoons',[0,0,5],{},g=>{col(g,Y);loft(g,I,HULL.map(([x,z])=>[x,-z]),HR)});
+part('beam',[3,2,0],{},g=>{col(g,Y);box(g,I,11.4,7,-6.6,13.8,8.3,6.6)});
+part('deck',[0,0,0],{},g=>{col(g,Y);box(g,I,-14,3.2,-6.5,.8,4,6.5)});
+part('cage',[7,-.5,0],{la:.3},g=>{col(g,WT);
+  for(let x=1.6;x<13.4;x+=1.2)box(g,I,x-.18,.8,-5.9,x+.18,1.1,5.9);
+  for(const s of[-1,1]){box(g,I,1,.8,s*5.95-.2,13.6,1.2,s*5.95+.2);box(g,I,1,6.7,s*5.95-.2,13.6,7,s*5.95+.2);box(g,I,1,.8,s*5.95-.2,1.35,7,s*5.95+.2);box(g,I,13.25,.8,s*5.95-.2,13.6,7,s*5.95+.2);box(g,I,7.1,.8,s*5.95-.15,7.4,7,s*5.95+.15);
+    const a=Math.atan2(5.6,5.8),L=Math.hypot(5.8,5.6);for(const cx of[4.25,10.35]){cbox(g,mm(M4.tr(cx,3.9,s*5.95),M4.rz(a)),L,.26,.26);cbox(g,mm(M4.tr(cx,3.9,s*5.95),M4.rz(-a)),L,.26,.26)}}
+  for(let z=-4.8;z<5;z+=1.2)box(g,I,1,.8,z-.15,1.3,7,z+.15);
+  box(g,I,1,3.75,-5.9,1.3,4.05,5.9);box(g,I,13.3,6.7,-5.9,13.6,7,5.9);box(g,I,13,.55,-6.1,14.3,.85,6.1)});
+part('flap',[0,3.5,0],{hinge:[-.6,7.4]},g=>{col(g,WT);box(g,I,-.85,3.9,-1.2,-.45,7.2,3.4);box(g,I,-1.3,6.6,-1.2,-.85,7.2,3.4)});
+part('shaft',[0,3.5,0],{},g=>{col(g,'#e6e9ec');cyl(g,mm(M4.tr(-.6,7.4,-5.6),M4.ry(-Math.PI/2)),0,.22,0,9.4,12)});
+part('servo',[-1,3,0],{},g=>{col(g,'#1d2440');box(g,I,-5.4,4,-1.9,-2.2,6.3,1.3);box(g,I,-6,5.4,-1.9,-1.6,5.7,1.3);col(g,'#f4f6f8');cyl(g,mm(M4.tr(-4.4,6.3,-.3),M4.rz(Math.PI/2)),0,.9,0,.28,20);box(g,I,-4.4,6.3,-.55,-1,6.55,-.05)});
+part('linkage',[0,3.5,-2.5],{},g=>{col(g,Y);const a=Math.atan2(3,2.8);cbox(g,mm(M4.tr(-2,5.9,-5.3),M4.rz(a)),4.8,.7,.6);box(g,I,-4.1,4,-5.9,-2.7,5,-4.7);col(g,'#16181c');
+  for(const[x,y]of[[-3.4,4.4],[-.6,7.4]])cyl(g,mm(M4.tr(x,y,-6),M4.ry(-Math.PI/2)),0,.38,0,1.3,8)});
+const SB=[[15.6,-11.5],[15.6,11.5],[-8,10.1],[-15.6,8.1],[-15.6,-8.1],[-8,-10.1]],SH=[[15,-7.3],[15,7.3],[-14.6,5.6],[-14.6,-5.6]];
+part('shell',[0,7,0],{shell:true,la:.22,lc:WHITE},g=>{col(g,NV);loft(g,I,SB,[[8.3,1,1],[8.8,1,1]])});
+part('shell',[0,10,0],{shell:true,la:.22,lc:WHITE},g=>{col(g,NV);loft(g,I,SH,[[8.8,1,1],[11.9,1,1],[12.5,.97,.9]])});
+part('tabs',[0,7,0],{shell:true,la:.25,lc:WHITE},g=>{
+  for(const s of[-1,1]){const pts=[.12,.42,.72].map(t=>[15.6-23.6*t,s*(11.5-1.4*t)]).concat([[-11.8,s*9.1]]);
+    for(const[x,z]of pts){const zo=z+s*.35;col(g,NV);box(g,I,x-.7,8.3,zo-.45,x+.7,8.8,zo+.45);col(g,'#2b2f36');cyl(g,mm(M4.tr(x,8.8,zo),M4.rz(Math.PI/2)),0,.28,0,.18,10,false)}}});
+part('sensors',[3,10,0],{shell:true,la:.3},g=>{for(const z of[-2.3,2.3]){col(g,'#cfd6dd');cyl(g,M4.tr(15,10.4,z),1,1.38,0,.75,28);col(g,'#3b4148');cyl(g,M4.tr(15,10.4,z),0,1.02,0,.45,28,false)}});
+part('camera',[2,13,0],{shell:true,sch:true,la:.3,lc:WHITE},g=>{col(g,'#15191f');box(g,I,12.4,12.5,-1.1,14.4,13.7,1.1);col(g,'#2a6fa8');cyl(g,M4.tr(14.4,13.1,0),0,.5,0,.35,18)});
+part('controller',[0,5.5,0],{sch:true,la:.3},g=>{col(g,'#1f8a5b');box(g,I,-5,9.1,-4.2,9,9.35,4.2);col(g,'#15191f');box(g,I,-2,9.35,-1.5,1,9.75,1.5);box(g,I,3,9.35,-3,5,9.6,-1.5);box(g,I,3,9.35,1.5,6.5,9.6,3);col(g,'#c9a227');box(g,I,7,9.35,-.6,8.6,9.8,.6)});
+part('battery',[0,4,0],{sch:true,la:.3,lc:WHITE},g=>{col(g,'#2f3a48');box(g,I,-12.5,9,-3.2,-6.5,11.3,3.2);col(g,Y);box(g,I,-12.52,10.6,-3.22,-6.48,10.9,3.22)});
+for(const s of[-1,1])part('thrusters',[-3,-1.5,5*s],{sch:true,la:.3},g=>{col(g,'#8a96a3');cyl(g,M4.tr(-15,-.7,7.6*s),0,.95,0,5.5,20);box(g,I,-12.6,-.3,7.6*s-.25,-11.2,.3,7.6*s+.25);col(g,'#2b3440');cyl(g,M4.tr(-15.5,-.7,7.6*s),0,.32,0,.5,12);
+  for(const a of[.6,.6+Math.PI/2])cbox(g,mm(M4.tr(-15.35,-.7,7.6*s),M4.rx(a)),.12,2.8,.45)});
+/* --- GPU setup --- */
+function prog(vs,fs){const p=gl.createProgram();for(const[t,s]of[[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]){const sh=gl.createShader(t);gl.shaderSource(sh,s);gl.compileShader(sh);if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(sh));gl.attachShader(p,sh)}gl.bindAttribLocation(p,0,'aP');gl.bindAttribLocation(p,1,'aN');gl.bindAttribLocation(p,2,'aC');gl.bindAttribLocation(p,3,'aT');gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));
+  const u={},n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);for(let i=0;i<n;i++){const a=gl.getActiveUniform(p,i);u[a.name]=gl.getUniformLocation(p,a.name)}return{p,u,aP:gl.getAttribLocation(p,'aP'),aN:gl.getAttribLocation(p,'aN'),aC:gl.getAttribLocation(p,'aC')}}
+const VSM='attribute vec3 aP;attribute vec3 aN;attribute vec3 aC;uniform mat4 uM;uniform mat4 uVP;varying vec3 vN;varying vec3 vW;varying vec3 vC;void main(){vec4 w=uM*vec4(aP,1.);vW=w.xyz;vN=(uM*vec4(aN,0.)).xyz;vC=aC;gl_Position=uVP*w;}';
+const FSM='precision mediump float;varying vec3 vN;varying vec3 vW;varying vec3 vC;uniform vec3 uEye;uniform float uA;uniform vec3 uE;void main(){vec3 N=normalize(vN);vec3 V=normalize(uEye-vW);if(dot(N,V)<0.)N=-N;vec3 L1=normalize(vec3(.45,.85,.35));vec3 L2=normalize(vec3(-.6,.35,-.55));float d1=max(dot(N,L1),0.);float d2=max(dot(N,L2),0.);float hemi=.5+.5*N.y;vec3 H=normalize(L1+V);float sp=pow(max(dot(N,H),0.),48.)*.28;vec3 c=vC*(.38+.16*hemi+.5*d1+.2*d2+.24*max(dot(N,V),0.))+sp+uE;gl_FragColor=vec4(c,uA);}';
+const VSL='attribute vec3 aP;uniform mat4 uM;uniform mat4 uVP;void main(){gl_Position=uVP*uM*vec4(aP,1.);}';
+const FSL='precision mediump float;uniform vec4 uC;void main(){gl_FragColor=uC;}';
+const VSF='attribute vec3 aP;uniform mat4 uVP;varying vec2 vP;void main(){vP=aP.xz;gl_Position=uVP*vec4(aP,1.);}';
+const der=!!gl.getExtension('OES_standard_derivatives');
+const FSF=(der?'#extension GL_OES_standard_derivatives : enable\n':'')+'precision mediump float;varying vec2 vP;uniform vec3 uG;void main(){float ln=0.;'+(der?'vec2 c=vP/3.;vec2 q=abs(fract(c-.5)-.5)/fwidth(c);ln=1.-min(min(q.x,q.y),1.);':'')+'float fade=1.-smoothstep(.25,1.,length(vP)/44.);float sh=1.-smoothstep(0.,1.,length(vec2(vP.x/19.,vP.y/14.)));float a1=ln*.32*fade;float a2=sh*.26;gl_FragColor=vec4(mix(uG,vec3(.02,.08,.14),a2/(a1+a2+.001)),a1+a2);}';
+const VST='attribute vec3 aP;attribute vec2 aT;uniform mat4 uM;uniform mat4 uVP;varying vec2 vT;void main(){vT=aT;gl_Position=uVP*uM*vec4(aP,1.);}',FST='precision mediump float;uniform sampler2D uS;uniform float uA;varying vec2 vT;void main(){vec4 c=texture2D(uS,vT);gl_FragColor=vec4(c.rgb,c.a*uA);}';
+let PM,PL,PF,PK,PT;
+try{PM=prog(VSM,FSM);PL=prog(VSL,FSL);PF=prog(VSF,FSF);PK=prog(VSL,'precision mediump float;uniform vec4 uC;void main(){gl_FragColor=uC;}');PT=prog(VST,FST)}catch(e){console.error(e);$('#nogl').hidden=false;gl=null}
+if(gl){
+const buf=a=>{const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(a),gl.STATIC_DRAW);return b};
+parts.forEach((p,i)=>{p.bp=buf(p.g.p);p.bn=buf(p.g.n);p.bc=buf(p.g.c);p.bl=buf(p.g.l);p.nt=p.g.p.length/3;p.nl=p.g.l.length/3;p.id=i+1;
+  let c=[0,0,0];for(let j=0;j<p.g.p.length;j+=3){c[0]+=p.g.p[j];c[1]+=p.g.p[j+1];c[2]+=p.g.p[j+2]}p.cen=c.map(v=>v/p.nt);p.g=null});
+const shellTop=parts.find(p=>p.k==='shell'&&p.ex[1]===10);
+const DY=12.56,decP=buf([-9.6,DY,4,-9.6,DY,-4,-7.6,DY,-4,-9.6,DY,4,-7.6,DY,-4,-7.6,DY,4]),decT=buf([0,0,1,0,1,1,0,0,1,1,0,1]);
+const decTex=gl.createTexture(),dc=document.createElement('canvas');dc.width=512;dc.height=128;
+function paintDecal(){const c=dc.getContext('2d');c.clearRect(0,0,512,128);c.fillStyle='#d9e0f7';c.textAlign='center';c.textBaseline='middle';c.font='300 92px Archivo, system-ui, sans-serif';try{c.letterSpacing='14px'}catch(e){}c.fillText('TRONIX',262,68);
+  gl.bindTexture(gl.TEXTURE_2D,decTex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,dc);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE)}
+paintDecal();if(document.fonts&&document.fonts.ready)document.fonts.ready.then(paintDecal);
+function decal(C,a){gl.useProgram(PT.p);gl.uniformMatrix4fv(PT.u.uM,false,pmat(shellTop));gl.uniformMatrix4fv(PT.u.uVP,false,C.VP);gl.uniform1f(PT.u.uA,a);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,decTex);gl.uniform1i(PT.u.uS,0);
+  attr(PT.aP,decP,3);gl.bindBuffer(gl.ARRAY_BUFFER,decT);gl.enableVertexAttribArray(3);gl.vertexAttribPointer(3,2,gl.FLOAT,false,0,0);gl.depthMask(false);gl.drawArrays(gl.TRIANGLES,0,6);gl.depthMask(true);gl.disableVertexAttribArray(3)}
+const fl=40,floorB=buf([-fl,-2.2,-fl,fl,-2.2,-fl,fl,-2.2,fl,-fl,-2.2,-fl,fl,-2.2,fl,-fl,-2.2,fl]);
+const attr=(loc,b,n)=>{if(loc<0)return;gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,n,gl.FLOAT,false,0,0)};
+const off=loc=>{if(loc>=0)gl.disableVertexAttribArray(loc)};
+/* --- view state --- */
+const TGT=[0,5.5,0],BASEY=5.5;
+let yaw=.8,pitch=.42,dist=52,tY=.8,tP=.42,tD=52,spin=!RM,exT=0,exG=0,hide=false,flapOn=false,flapA=0,hoverK=null,W=0,H=0,dpr=1,fbo=null,fw=0,fh=0,vis=true,armed=false;
+function cam(){TGT[1]=BASEY+5*exT;const dd=dist+16*exT,e=[TGT[0]+Math.cos(pitch)*Math.sin(yaw)*dd,TGT[1]+Math.sin(pitch)*dd,TGT[2]+Math.cos(pitch)*Math.cos(yaw)*dd];return{eye:e,VP:M4.mul(M4.persp(.62,W/H,1,400),look(e,TGT,[0,1,0]))}}
+function pmat(p){let m=M4.tr(p.ex[0]*exT,p.ex[1]*exT,p.ex[2]*exT);if(p.hinge)m=mm(m,M4.tr(p.hinge[0],p.hinge[1],0),M4.rz(flapA),M4.tr(-p.hinge[0],-p.hinge[1],0));return m}
+const shown=p=>!(hide&&p.shell)||p.k===selK;
+function mesh(p,M,C,a,e){gl.useProgram(PM.p);gl.uniformMatrix4fv(PM.u.uM,false,M);gl.uniformMatrix4fv(PM.u.uVP,false,C.VP);gl.uniform3fv(PM.u.uEye,C.eye);gl.uniform1f(PM.u.uA,a);gl.uniform3fv(PM.u.uE,e);
+  attr(PM.aP,p.bp,3);attr(PM.aN,p.bn,3);attr(PM.aC,p.bc,3);gl.drawArrays(gl.TRIANGLES,0,p.nt);off(PM.aN);off(PM.aC)}
+function lines(p,M,C,rgb,a){gl.useProgram(PL.p);gl.uniformMatrix4fv(PL.u.uM,false,M);gl.uniformMatrix4fv(PL.u.uVP,false,C.VP);gl.uniform4f(PL.u.uC,rgb[0],rgb[1],rgb[2],a);attr(PL.aP,p.bl,3);gl.drawArrays(gl.LINES,0,p.nl)}
+function size(){const w=vbox.clientWidth,h=vbox.clientHeight,d=Math.min(2,devicePixelRatio||1);if(w!==W||h!==H||d!==dpr){W=w;H=h;dpr=d;cvs.width=Math.max(1,Math.round(w*d));cvs.height=Math.max(1,Math.round(h*d));fbo=null}}
+function render(){
+  size();if(!W||!H)return;const C=cam();
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,cvs.width,cvs.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);
+  gl.depthMask(false);gl.useProgram(PF.p);gl.uniformMatrix4fv(PF.u.uVP,false,C.VP);gl.uniform3fv(PF.u.uG,[.29,.45,.58]);attr(PF.aP,floorB,3);gl.drawArrays(gl.TRIANGLES,0,6);gl.depthMask(true);
+  const solid=[],ghost=[];parts.forEach(p=>{if(!shown(p))return;(!selK||p.k===selK?solid:ghost).push(p)});
+  gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1,1);
+  for(const p of solid){const hl=p.k===selK?[.09,.03,0]:p.k===hoverK?[.07,.07,.07]:[0,0,0];mesh(p,pmat(p),C,1,hl)}
+  gl.disable(gl.POLYGON_OFFSET_FILL);
+  for(const p of solid){if(p.k===selK)lines(p,pmat(p),C,[1,.33,.25],.75);else lines(p,pmat(p),C,p.lc,p.la)}
+  if(shown(shellTop))decal(C,selK&&selK!=='shell'?.2:.95);
+  if(ghost.length){gl.depthMask(false);ghost.sort((a,b)=>Math.hypot(...sub(b.cen,C.eye))-Math.hypot(...sub(a.cen,C.eye)));
+    for(const p of ghost){mesh(p,pmat(p),C,.2,[0,0,0]);lines(p,pmat(p),C,p.lc,.14)}gl.depthMask(true)}
+}
+function pick(x,y){
+  if(!W)return null;
+  if(!fbo||fw!==W||fh!==H){fw=W;fh=H;fbo=gl.createFramebuffer();const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,fw,fh,0,gl.RGBA,gl.UNSIGNED_BYTE,null);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);
+    const rb=gl.createRenderbuffer();gl.bindRenderbuffer(gl.RENDERBUFFER,rb);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT16,fw,fh);gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,rb)}
+  const C=cam();gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.viewport(0,0,fw,fh);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.disable(gl.BLEND);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);
+  gl.useProgram(PK.p);gl.uniformMatrix4fv(PK.u.uVP,false,C.VP);
+  for(const p of parts){if(!shown(p))continue;gl.uniformMatrix4fv(PK.u.uM,false,pmat(p));gl.uniform4f(PK.u.uC,p.id/255,0,0,1);attr(PK.aP,p.bp,3);gl.drawArrays(gl.TRIANGLES,0,p.nt)}
+  const px=new Uint8Array(4);gl.readPixels(clamp(Math.floor(x),0,fw-1),clamp(Math.floor(fh-y),0,fh-1),1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.enable(gl.BLEND);
+  return px[3]&&px[0]?parts[px[0]-1]:null;
+}
+/* --- controls --- */
+const tSpin=$('#tSpin');
+function setSpin(v){spin=v;tSpin.setAttribute('aria-pressed',String(v))}
+setSpin(spin);
+tSpin.onclick=()=>setSpin(!spin);
+$('#tExp').onclick=e=>{exG=exG?0:1;e.currentTarget.setAttribute('aria-pressed',String(!!exG))};
+$('#tShell').onclick=e=>{hide=!hide;e.currentTarget.setAttribute('aria-pressed',String(hide))};
+$('#tFlap').onclick=e=>{flapOn=!flapOn;e.currentTarget.setAttribute('aria-pressed',String(flapOn))};
+$('#zIn').onclick=()=>{tD=clamp(tD*.85,24,95)};$('#zOut').onclick=()=>{tD=clamp(tD/.85,24,95)};
+const VIEWP={iso:[.8,.42,52],front:[Math.PI/2,.1,48],side:[0,.08,52],top:[Math.PI/2,1.45,54]};
+document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{const[y,p,d]=VIEWP[b.dataset.view];setSpin(false);tY=y+Math.PI*2*Math.round((yaw-y)/(Math.PI*2));tP=p;tD=d});
+const ptrs=new Map();let moved=0,pinch0=0,dist0=0,lastHover=0;
+function rel(e){const r=cvs.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]}
+cvs.addEventListener('pointerdown',e=>{cvs.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,[e.clientX,e.clientY]);armed=true;
+  if(ptrs.size===1)moved=0;else if(ptrs.size===2){const[a,b]=[...ptrs.values()];pinch0=Math.hypot(a[0]-b[0],a[1]-b[1]);dist0=tD;moved=99}
+  cvs.style.cursor='grabbing'});
+cvs.addEventListener('pointermove',e=>{
+  const pr=ptrs.get(e.pointerId);
+  if(!pr){const now=performance.now();if(now-lastHover<70)return;lastHover=now;const[x,y]=rel(e),p=pick(x,y);hoverK=p?p.k:null;cvs.style.cursor=p?'pointer':'grab';
+    if(p){tip.hidden=false;tip.textContent=INFO[p.k].n;tip.style.transform=`translate(${Math.min(x+14,W-tip.offsetWidth-6)}px,${Math.max(6,y-34)}px)`}else tip.hidden=true;return}
+  const dx=e.clientX-pr[0],dy=e.clientY-pr[1];ptrs.set(e.pointerId,[e.clientX,e.clientY]);
+  if(ptrs.size===1){moved+=Math.abs(dx)+Math.abs(dy);if(moved>4){tY-=dx*.009;tP=clamp(tP+dy*.009,-.15,1.45);if(spin)setSpin(false);tip.hidden=true}}
+  else if(ptrs.size===2){const[a,b]=[...ptrs.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch0>0&&d>0)tD=clamp(dist0*pinch0/d,24,95)}});
+cvs.addEventListener('pointerup',e=>{if(!ptrs.has(e.pointerId))return;ptrs.delete(e.pointerId);if(ptrs.size)return;cvs.style.cursor='grab';
+  if(moved<=4){const[x,y]=rel(e),p=pick(x,y);select(p?(selK===p.k?null:p.k):null)}});
+cvs.addEventListener('pointercancel',e=>{ptrs.delete(e.pointerId)});
+cvs.addEventListener('pointerleave',()=>{armed=false;hoverK=null;tip.hidden=true});
+cvs.addEventListener('wheel',e=>{if(!armed)return;e.preventDefault();tD=clamp(tD*Math.exp(e.deltaY*.0012),24,95)},{passive:false});
+const vio=new IntersectionObserver(es=>{vis=es[0].isIntersecting});vio.observe(vbox);
+let lt=performance.now();
+function loop(now){const dt=Math.min(.05,(now-lt)/1000);lt=now;
+  if(vis){if(spin)tY+=dt*.28;const f=Math.min(1,dt*7);yaw+=(tY-yaw)*f;pitch+=(tP-pitch)*f;dist+=(tD-dist)*f;exT+=(exG-exT)*Math.min(1,dt*5);
+    flapA=flapOn?(RM?1.1:(Math.sin(now/1000*1.9)*.5+.5)*1.25):flapA*(1-Math.min(1,dt*6));render()}
+  requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+}}
+showInfo();
+}
+
+
+/* ================= PHOTO LIGHTBOX ================= */
+{
+const items=[...document.querySelectorAll('#gal figure')].map(f=>({src:f.querySelector('img').getAttribute('src'),alt:f.querySelector('img').alt,cap:f.querySelector('figcaption').textContent}));
+const lb=$('#lb'),li=$('#lbImg'),lc=$('#lbCap');let at=0,opener=null;
+function show(i){at=(i+items.length)%items.length;li.src=items[at].src;li.alt=items[at].alt;lc.textContent=items[at].cap}
+function open(i,b){opener=b;show(i);lb.hidden=false;document.body.style.overflow='hidden';$('#lbClose').focus()}
+function close(){lb.hidden=true;document.body.style.overflow='';if(opener)opener.focus()}
+document.querySelectorAll('#gal button').forEach(b=>b.onclick=()=>open(+b.dataset.i,b));
+$('#lbPrev').onclick=()=>show(at-1);$('#lbNext').onclick=()=>show(at+1);$('#lbClose').onclick=close;
+lb.addEventListener('click',e=>{if(e.target===lb)close()});
+document.addEventListener('keydown',e=>{if(lb.hidden)return;if(e.key==='Escape')close();else if(e.key==='ArrowLeft')show(at-1);else if(e.key==='ArrowRight')show(at+1)});
+let sx=null;lb.addEventListener('touchstart',e=>{sx=e.touches[0].clientX},{passive:true});lb.addEventListener('touchend',e=>{if(sx===null)return;const dx=e.changedTouches[0].clientX-sx;if(Math.abs(dx)>50)show(at+(dx<0?1:-1));sx=null});
+}
+
+/* ================= WORK CYCLE RING ================= */
+const NAMES=['Observe','Detect','Recognize','Navigate','Collect','Deliver','Resume'];
+const rs=$('#rsvg'),stepBtns=[...document.querySelectorAll('#steps button')];
+let cur=0,tokA=-Math.PI/2,auto=!RM,geo=null;
+function ang(i){return -Math.PI/2+i*2*Math.PI/7}
+function drawRing(){
+  const W=rs.clientWidth,H=rs.clientHeight,sm=W<520,cx=W/2,cy=H/2,rad=Math.min(W,H)/2-(sm?34:70),nr=sm?17:21;geo={cx,cy,rad,nr};
+  let h=`<circle cx="${cx}" cy="${cy}" r="${rad}" fill="none" stroke="rgba(255,255,255,.3)" stroke-width="3"/>`;
+  h+=`<circle id="mon" cx="${cx}" cy="${cy}" r="${rad*.56}" fill="rgba(255,255,255,.06)" stroke="${cur===7?'#ffd60a':'rgba(255,255,255,.45)'}" stroke-width="2.5" stroke-dasharray="6 6"/>`;
+  h+=`<text x="${cx}" y="${cy-4}" text-anchor="middle" font-size="${sm?16:19}" font-weight="800" fill="#fff">Monitoring</text><text x="${cx}" y="${cy+18}" text-anchor="middle" font-size="14" fill="#cfe2ef">never stops</text>`;
+  NAMES.forEach((n,i)=>{const a=ang(i),x=cx+Math.cos(a)*rad,y=cy+Math.sin(a)*rad,on=i===cur;
+    h+=`<g data-i="${i}" style="cursor:pointer"><circle cx="${x}" cy="${y}" r="${nr+10}" fill="transparent"/><circle cx="${x}" cy="${y}" r="${nr}" fill="${on?'#ffd60a':'var(--hero)'}" stroke="${on?'#ffd60a':'rgba(255,255,255,.7)'}" stroke-width="2.5"/><text x="${x}" y="${y+5}" text-anchor="middle" font-size="15" font-weight="800" fill="${on?'#0a2232':'#fff'}">${i+1}</text></g>`;
+    if(!sm){const lx=cx+Math.cos(a)*(rad+nr+12),ly=cy+Math.sin(a)*(rad+nr+12)+5,c=Math.cos(a);h+=`<text x="${lx}" y="${ly}" text-anchor="${c>.3?'start':c<-.3?'end':'middle'}" font-size="15" font-weight="600" fill="${on?'#ffd60a':'#fff'}" style="paint-order:stroke;stroke:var(--hero);stroke-width:4px">${n}</text>`}});
+  h+=`<g id="tok"><circle r="${sm?7:9}" fill="#ff5440" stroke="#fff" stroke-width="2.5"/></g>`;
+  rs.innerHTML=h;
+  rs.querySelectorAll('[data-i]').forEach(g=>g.onclick=()=>{auto=false;setStep(+g.dataset.i)});
+  placeTok();
+}
+function placeTok(){const t=rs.querySelector('#tok');if(!t||!geo)return;t.setAttribute('transform',`translate(${geo.cx+Math.cos(tokA)*geo.rad} ${geo.cy+Math.sin(tokA)*geo.rad})`)}
+function setStep(i){cur=i;stepBtns.forEach((b,j)=>b.setAttribute('aria-current',String(j===i)));drawRing();if(RM&&i<7){tokA=ang(i);placeTok()}}
+stepBtns.forEach((b,i)=>b.onclick=()=>{auto=false;setStep(i)});
+const rro=new ResizeObserver(drawRing);rro.observe(rs);
+setStep(0);
+setInterval(()=>{if(auto)setStep(cur>=7?0:cur+1)},2600);
+function tick(){if(cur<7){let tgt=ang(cur);while(tgt<tokA-1e-3)tgt+=Math.PI*2;tokA+=(tgt-tokA)*.08;if(tokA>Math.PI*3)tokA-=Math.PI*2;placeTok()}requestAnimationFrame(tick)}
+if(!RM)requestAnimationFrame(tick);
+
+/* ================= KAZAKHSTAN MAP ================= */
+const KZ=[[48.9,46.1],[48,47],[46.6,47.9],[46.5,48.5],[47,49.1],[46.8,49.4],[47.3,50],[48.2,50.5],[48.7,50.6],[48.6,51],[49.6,51.3],[50.6,51.65],[52.3,51.75],[53.5,51.4],[54.5,51],[55.7,50.6],[56.5,51],[57.3,51.1],[58.5,51.05],[59.6,50.55],[60.4,50.7],[61.4,50.8],[61.6,51.3],[60,51.9],[61,52.5],[60.8,53],[61.6,53.2],[62.1,53.5],[61.2,54],[62.5,54],[65.2,54.4],[65.5,54.6],[68.2,54.95],[69,55.4],[70.8,55.3],[71.2,54.1],[72.2,54.3],[73.5,54],[73.4,53.5],[74.4,53.6],[76.2,54.3],[76.6,53.9],[77.9,53.3],[79,52],[80,50.85],[80.7,51.3],[81.5,51.2],[82.7,50.8],[83.4,51],[84.4,50.3],[85,50],[86.2,49.6],[86.8,49.8],[87.35,49.2],[86.8,49],[85.6,48.4],[85.5,47.1],[85,47],[83.2,47.2],[82.3,45.6],[82.6,45.2],[81.9,45.3],[80.5,45],[80,44.8],[80.4,44],[80.1,43],[80.4,42.8],[80.2,42.2],[79.2,42.8],[78,42.9],[76,43],[75,42.9],[74.2,43.25],[73.5,43],[73.4,42.4],[72,42.6],[71.1,42.7],[70.9,42.2],[70.5,41.5],[69.1,41.4],[68.6,40.6],[68,41],[66.6,41.1],[66.5,42],[66,42],[66.1,43],[65,43.7],[64,43.6],[62,43.5],[61,44.4],[58.6,45.6],[56,45],[56,41.3],[55.4,41.3],[54.1,42.3],[52.9,42.1],[52.4,41.75],[52.7,42.6],[51.3,43.2],[51.3,43.6],[50.3,44.4],[50.3,44.9],[51.4,45.3],[53,45.3],[53.2,46.2],[53.1,46.9],[51.9,47.1],[49.2,46.4]];
+const RIVERS=[
+  [[80.4,44.1],[79.2,43.9],[77.6,43.85],[76.5,44.3],[75.5,45],[74.7,45.7]],
+  [[85.8,47.6],[84.9,47.95]],[[83.3,48.15],[82.8,49.2],[82.6,49.95],[81.5,50.3],[80.25,50.4],[78.8,51.2],[77.6,51.9],[76.95,52.3],[76,53.3],[75.6,54.1]],
+  [[68.6,40.9],[68,41.4],[67.9,42.3],[68,43.2],[67.3,43.9],[66.3,44.4],[65.5,44.85],[64.3,45],[63.2,45.6],[62.1,45.8],[61.3,46.1]],
+  [[54.6,51.05],[53.2,51.4],[51.6,51.3],[51.4,51.2],[51.5,50.3],[51.2,49.3],[51.6,48.3],[51.9,47.1],[51.8,46.85]],
+  [[73.6,50.5],[72.4,50.9],[71.4,51.17],[70.2,51.4],[68.4,51.8],[66.4,51.6],[66.6,52.6],[67.6,53.6],[69.15,54.87],[69.5,55.3]]];
+const LAKES=[[[73.5,46.4],[74,46.9],[75.5,46.75],[77,46.5],[78.5,46.6],[79.2,46.4],[78.8,46.15],[77,46.15],[75.5,46.2],[74.6,45.95],[73.8,46.1]],
+  [[83.3,48],[84,48.15],[84.9,48],[84.2,47.85]],[[81.4,46.3],[82,46.3],[82.1,46],[81.5,45.95]],[[60.2,46.2],[60.9,46.8],[61.6,46.5],[61.2,46]]];
+const PTS=[[1,[77,44.05]],[2,[75.6,46.5]],[3,[76.95,52.3]],[4,[65.5,44.85]],[5,[51.45,50.2]],[6,[71.4,51.17]],[7,[81.75,46.15]],[7,[84.1,48]]];
+const ms=$('#msvg'),placeBtns=[...document.querySelectorAll('#places button')];let act=1;
+function inPoly(x,y,p){let o=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const[xi,yi]=p[i],[xj,yj]=p[j];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)o=!o}return o}
+function drawMap(){
+  const W=ms.clientWidth,H=ms.clientHeight,sm=W<520,pad=sm?14:24,cs=.669,sc=Math.min((W-2*pad)/(41.6*cs),(H-2*pad)/15.4);
+  const ox=(W-41.6*cs*sc)/2,oy=(H-15.4*sc)/2,P=([lo,la])=>[ox+(lo-46)*cs*sc,oy+(55.8-la)*sc];
+  const st=clamp(W/62,6,12);let h='<g fill="var(--dot)">';
+  for(let y=oy;y<H;y+=st)for(let x=ox;x<W;x+=st){const lo=46+(x-ox)/(cs*sc),la=55.8-(y-oy)/sc;if(inPoly(lo,la,KZ))h+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(st*.3).toFixed(1)}"/>`}
+  h+='</g>';
+  h+=`<path d="M${KZ.map(p=>P(p).map(v=>v.toFixed(1)).join(' ')).join('L')}Z" fill="none" stroke="var(--dot)" stroke-width="1.5"/>`;
+  LAKES.forEach(l=>h+=`<path d="M${l.map(p=>P(p).join(' ')).join('L')}Z" fill="var(--lake)" stroke="var(--lake)" stroke-width="2" stroke-linejoin="round"/>`);
+  RIVERS.forEach(r=>h+=`<path d="M${r.map(p=>P(p).join(' ')).join('L')}" fill="none" stroke="var(--lake)" stroke-width="${sm?2:3}" stroke-linecap="round" stroke-linejoin="round"/>`);
+  const mr=sm?10:14;
+  PTS.forEach(([n,p])=>{const[x,y]=P(p),on=n===act;h+=`<g data-n="${n}" style="cursor:pointer"><circle cx="${x}" cy="${y}" r="${mr+8}" fill="transparent"/><circle cx="${x}" cy="${y}" r="${on?mr+3:mr}" fill="${on?'#ff5440':'#ffd60a'}" stroke="var(--bg)" stroke-width="2.5"/><text x="${x}" y="${y+(sm?4:5)}" text-anchor="middle" font-size="${sm?13:14}" font-weight="800" fill="${on?'#fff':'#0a2232'}">${n}</text></g>`});
+  ms.innerHTML=h;ms.querySelectorAll('[data-n]').forEach(g=>g.onclick=()=>setPlace(+g.dataset.n));
+}
+function setPlace(n){act=n;placeBtns.forEach((b,i)=>b.setAttribute('aria-current',String(i+1===n)));drawMap()}
+placeBtns.forEach((b,i)=>{b.onclick=()=>setPlace(i+1);b.onmouseenter=()=>setPlace(i+1)});
+const mro=new ResizeObserver(drawMap);mro.observe(ms);setPlace(2);
+}
+</script>
+</body>
+</html>
