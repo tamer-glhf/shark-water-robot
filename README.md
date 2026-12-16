@@ -2,6 +2,8 @@
 
 SHARK is a student engineering project: small autonomous surface robots that collect floating litter and monitor water quality. Each robot sweeps its own sector of a lake or river the way a robot vacuum sweeps a room, and returns to a base station when its cage is full.
 
+**[Open the project website](https://tamer-glhf.github.io/shark-water-robot/)**: live swarm simulation and interactive 3D model.
+
 ![Swarm simulation: four robots sweeping four sectors of a polluted bay](engineering/img/swarm-simulation.png)
 
 *Simulation running on the project website. Robots, litter and water readings are modelled, not measured.*
