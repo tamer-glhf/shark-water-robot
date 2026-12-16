@@ -36,6 +36,7 @@ No water-test results have been recorded in this repository yet. See the [test p
 ```text
 shark-water-robot/
 ├── README.md
+├── LICENSE                   Copyright notice
 ├── docs/                     Project website (served by GitHub Pages)
 │   ├── index.html            Swarm simulation, 3D model, project story
 │   └── img/                  Prototype photos
@@ -69,3 +70,7 @@ Open <http://localhost:8000>. There is nothing to build or install. An internet 
 
 Project author: Abzhan Tamerlan, Kazakhstan, 2026.
 Sponsor: TRONIX.
+
+## Copyright
+
+© 2026 Abzhan Tamerlan. All rights reserved. This project is public to view, not open source. See [LICENSE](LICENSE).
